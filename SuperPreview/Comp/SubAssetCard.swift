@@ -139,11 +139,15 @@ struct SubAssetCardHeader: View {
                     .foregroundColor(Color("color-text-60"))
                     .frame(height: 20)
 
-                AssetAmountText(SubAssetCardValue.display(netAsset, isNumberHidden: isNumberHidden))
-                    .foregroundColor(Color("color-text1"))
-                    .frame(height: 40)
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.8)
+                AssetAmountText(
+                    SubAssetCardValue.display(netAsset, isNumberHidden: isNumberHidden),
+                    integerFontSize: 24,
+                    fractionFontSize: 18
+                )
+                .foregroundColor(Color("color-text1"))
+                .frame(height: 40)
+                .lineLimit(1)
+                .minimumScaleFactor(0.8)
 
                 if let profitLossTitle, let profitLoss {
                     HStack(spacing: 8) {
