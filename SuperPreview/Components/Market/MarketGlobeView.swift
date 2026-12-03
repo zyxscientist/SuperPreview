@@ -36,7 +36,7 @@ struct MarketGlobeRotation {
     let duration: Double = 0.5
     var angularVelocity: Double = 0
 
-    /// Roughly two minutes per revolution, shared by tab entry and drag release.
+    /// Roughly two minutes per revolution on the crypto market.
     static func spinning(from orientation: MarketGlobeOrientation) -> Self {
         Self(from: orientation, to: orientation, angularVelocity: 0.05)
     }
@@ -68,8 +68,8 @@ struct MarketGlobeView: View {
     let isActive: Bool
     let isCrypto: Bool
     let showsBottomFade: Bool
-    @Binding var orientation: MarketGlobeOrientation
-    @Binding var rotation: MarketGlobeRotation?
+    let orientation: MarketGlobeOrientation
+    let rotation: MarketGlobeRotation?
 
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.demoLanguage) private var language
@@ -82,14 +82,14 @@ struct MarketGlobeView: View {
         isActive: Bool = true,
         isCrypto: Bool = false,
         showsBottomFade: Bool = true,
-        orientation: Binding<MarketGlobeOrientation>,
-        rotation: Binding<MarketGlobeRotation?>
+        orientation: MarketGlobeOrientation,
+        rotation: MarketGlobeRotation?
     ) {
         self.isActive = isActive
         self.isCrypto = isCrypto
         self.showsBottomFade = showsBottomFade
-        self._orientation = orientation
-        self._rotation = rotation
+        self.orientation = orientation
+        self.rotation = rotation
     }
 
     var body: some View {
@@ -162,12 +162,9 @@ struct MarketGlobeView: View {
             }
         }
         .background(Color("color-base1"))
-        .modifier(MarketGlobeRotationInteraction(
-            isCrypto: isCrypto,
-            orientation: $orientation,
-            rotation: $rotation
-        ))
-        .accessibilityElement(children: .contain)
+        .allowsHitTesting(false)
+        .accessibilityElement(children: .ignore)
+        .accessibilityAddTraits(.isImage)
         .accessibilityLabel(language.text(.marketGlobeAccessibility))
         .accessibilityIdentifier("market.globe")
     }
@@ -268,114 +265,6 @@ struct MarketGlobeBottomFade: View {
     }
 }
 
-/// The same rotation interaction can live on a transparent scrolling region
-/// while the shared Metal view follows pull-down behind the content.
-struct MarketGlobeRotationInteraction: ViewModifier {
-    let isCrypto: Bool
-    @Binding var orientation: MarketGlobeOrientation
-    @Binding var rotation: MarketGlobeRotation?
-
-    func body(content: Content) -> some View {
-        content
-            .contentShape(Rectangle())
-            .overlay {
-                MarketGlobeTouchSurface(
-                    isCrypto: isCrypto,
-                    orientation: $orientation,
-                    rotation: $rotation
-                )
-            }
-    }
-}
-
-/// A native hit-test boundary prevents the page controller underneath the
-/// transparent header from taking horizontal drags intended for the globe.
-/// Vertical drags fail recognition so the enclosing ScrollView can handle them.
-private struct MarketGlobeTouchSurface: UIViewRepresentable {
-    let isCrypto: Bool
-    @Binding var orientation: MarketGlobeOrientation
-    @Binding var rotation: MarketGlobeRotation?
-    @Environment(\.demoLanguage) private var language
-
-    func makeCoordinator() -> Coordinator {
-        Coordinator(surface: self)
-    }
-
-    func makeUIView(context: Context) -> UIView {
-        let view = UIView()
-        view.backgroundColor = .clear
-        view.isOpaque = false
-        view.isAccessibilityElement = true
-        view.accessibilityIdentifier = "market.globe.interaction"
-        let recognizer = UIPanGestureRecognizer(
-            target: context.coordinator,
-            action: #selector(Coordinator.handlePan(_:))
-        )
-        recognizer.maximumNumberOfTouches = 1
-        recognizer.delegate = context.coordinator
-        view.addGestureRecognizer(recognizer)
-        return view
-    }
-
-    func updateUIView(_ view: UIView, context: Context) {
-        context.coordinator.surface = self
-        view.accessibilityLabel = language.text(.marketGlobeAccessibility)
-    }
-
-    final class Coordinator: NSObject, UIGestureRecognizerDelegate {
-        var surface: MarketGlobeTouchSurface
-        private var dragStart: MarketGlobeOrientation?
-
-        init(surface: MarketGlobeTouchSurface) {
-            self.surface = surface
-        }
-
-        @objc func handlePan(_ recognizer: UIPanGestureRecognizer) {
-            switch recognizer.state {
-            case .began, .changed:
-                if dragStart == nil {
-                    surface.orientation = surface.rotation?.value(at: Date()) ?? surface.orientation
-                    surface.rotation = nil
-                    dragStart = surface.orientation
-                }
-                guard let dragStart else { return }
-                let translation = recognizer.translation(in: recognizer.view)
-                surface.orientation.phi = dragStart.phi + Double(translation.x) / 220
-                surface.orientation.theta = min(
-                    max(dragStart.theta + Double(translation.y) / 220, -1.45),
-                    1.45
-                )
-            case .ended, .cancelled, .failed:
-                guard dragStart != nil else { return }
-                dragStart = nil
-                if surface.isCrypto {
-                    surface.rotation = .spinning(from: surface.orientation)
-                }
-            default:
-                break
-            }
-        }
-
-        func gestureRecognizerShouldBegin(_ gestureRecognizer: UIGestureRecognizer) -> Bool {
-            guard let pan = gestureRecognizer as? UIPanGestureRecognizer else { return false }
-            let velocity = pan.velocity(in: pan.view)
-            return abs(velocity.x) > abs(velocity.y)
-        }
-
-        func gestureRecognizer(
-            _ gestureRecognizer: UIGestureRecognizer,
-            shouldBeRequiredToFailBy otherGestureRecognizer: UIGestureRecognizer
-        ) -> Bool {
-            guard gestureRecognizer.numberOfTouches > 0,
-                  otherGestureRecognizer is UIPanGestureRecognizer,
-                  let surface = gestureRecognizer.view,
-                  surface.bounds.contains(gestureRecognizer.location(in: surface)),
-                  let ancestor = otherGestureRecognizer.view else { return false }
-            return surface !== ancestor && surface.isDescendant(of: ancestor)
-        }
-    }
-}
-
 /// Stable routes within each staggered four-second slot. Only the GPU advances
 /// their reveal/fade; routes and buffers change when a new journey starts.
 private enum MarketCryptoArcAnimation {
@@ -433,7 +322,7 @@ enum MarketGlobeParameterExporter {
         let formatter = ISO8601DateFormatter()
 
         let payload = Payload(
-            schemaVersion: 1,
+            schemaVersion: 2,
             exportedAt: formatter.string(from: Date()),
             page: Page(
                 surface: "market",
@@ -523,12 +412,7 @@ enum MarketGlobeParameterExporter {
                     )
                 }
             ),
-            interaction: Interaction(
-                dragMinimumDistance: 8,
-                pointsPerRadian: 220,
-                thetaMinimum: -1.45,
-                thetaMaximum: 1.45
-            )
+            interaction: Interaction(acceptsTouchInput: false)
         )
 
         let encoder = JSONEncoder()
@@ -650,10 +534,7 @@ enum MarketGlobeParameterExporter {
     }
 
     private struct Interaction: Encodable {
-        let dragMinimumDistance: Double
-        let pointsPerRadian: Double
-        let thetaMinimum: Double
-        let thetaMaximum: Double
+        let acceptsTouchInput: Bool
     }
 
     private struct Vector2: Encodable {

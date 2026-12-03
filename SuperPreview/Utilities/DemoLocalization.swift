@@ -444,7 +444,7 @@ private enum DemoCopy {
         .cryptoGainers: ("涨幅", "漲幅", "Gainers"),
         .cryptoLosers: ("跌幅", "跌幅", "Losers"),
         .cryptoTurnover: ("成交额", "成交額", "Turnover"),
-        .marketGlobeAccessibility: ("市场地球仪，可拖动旋转", "市場地球儀，可拖動旋轉", "Market globe, drag to rotate"),
+        .marketGlobeAccessibility: ("市场地球仪", "市場地球儀", "Market globe"),
         .exportMarketGlobeParameters: ("导出当前参数", "匯出目前參數", "Export Current Parameters"),
         .showShaderOnly: ("仅显示 Shader", "只顯示 Shader", "Show Shader Only"),
         .marketGlobeExportFailedTitle: ("导出失败", "匯出失敗", "Export Failed"),

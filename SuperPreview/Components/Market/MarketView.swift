@@ -126,8 +126,8 @@ struct MarketView: View {
                     isActive: isActive && showsGlobe,
                     isCrypto: globeShowsCrypto,
                     showsBottomFade: isShaderOnly,
-                    orientation: $marketGlobeOrientation,
-                    rotation: $globeRotation
+                    orientation: marketGlobeOrientation,
+                    rotation: globeRotation
                 )
                 .modifier(MarketGlobePullDownOffset(
                     scrollState: globeScrollState,
@@ -136,7 +136,6 @@ struct MarketView: View {
                 ))
                 .opacity(showsGlobe ? 1 : 0)
                 .animation(nil, value: showsGlobe)
-                .allowsHitTesting(showsGlobe && isShaderOnly)
                 .accessibilityHidden(!showsGlobe || !isShaderOnly)
 
                 // The pager keeps the viewport's fixed size throughout a
@@ -150,8 +149,6 @@ struct MarketView: View {
                             globeViewport: viewport.frame(in: .global),
                             bottomContentClearance: bottomContentClearance,
                             showsGlobe: hasGlobe(for: tab),
-                            orientation: $marketGlobeOrientation,
-                            rotation: $globeRotation,
                             connectDirection: $connectDirection,
                             onGlobeExposureChange: { isExposed in
                                 updateGlobeExposure(for: tab, isExposed: isExposed)
@@ -267,8 +264,6 @@ private struct MarketScrollingPage<Content: View>: View {
     let globeViewport: CGRect
     let bottomContentClearance: CGFloat
     let showsGlobe: Bool
-    @Binding var orientation: MarketGlobeOrientation
-    @Binding var rotation: MarketGlobeRotation?
     @Binding var connectDirection: MarketConnectDirection
     let onGlobeExposureChange: (Bool) -> Void
     let onGlobePullDownChange: (CGFloat) -> Void
@@ -283,8 +278,6 @@ private struct MarketScrollingPage<Content: View>: View {
         globeViewport: CGRect,
         bottomContentClearance: CGFloat,
         showsGlobe: Bool,
-        orientation: Binding<MarketGlobeOrientation>,
-        rotation: Binding<MarketGlobeRotation?>,
         connectDirection: Binding<MarketConnectDirection>,
         onGlobeExposureChange: @escaping (Bool) -> Void,
         onGlobePullDownChange: @escaping (CGFloat) -> Void,
@@ -295,8 +288,6 @@ private struct MarketScrollingPage<Content: View>: View {
         self.globeViewport = globeViewport
         self.bottomContentClearance = bottomContentClearance
         self.showsGlobe = showsGlobe
-        self._orientation = orientation
-        self._rotation = rotation
         self._connectDirection = connectDirection
         self.onGlobeExposureChange = onGlobeExposureChange
         self.onGlobePullDownChange = onGlobePullDownChange
@@ -308,17 +299,12 @@ private struct MarketScrollingPage<Content: View>: View {
             VStack(spacing: 0) {
                 Color.clear
                     .frame(height: MarketGlobeLayout.contentTopInset)
-                    .modifier(MarketGlobeRotationInteraction(
-                        isCrypto: tab == "加密货币",
-                        orientation: $orientation,
-                        rotation: $rotation
-                    ))
-                    .allowsHitTesting(showsGlobe)
+                    .contentShape(Rectangle())
                     .accessibilityElement(children: .ignore)
+                    .accessibilityAddTraits(.isImage)
                     .accessibilityLabel(language.text(.marketGlobeAccessibility))
                     .accessibilityIdentifier("market.globe")
                     .accessibilityHidden(!showsGlobe)
-                    .zIndex(1)
 
                 content
                     .frame(

@@ -47,16 +47,13 @@ final class MarketLifecycleStressUITests: XCTestCase {
                     try selected(tab)
 
                     if cycle % 2 == 0 {
-                        // The globe is a SwiftUI accessibility container and is
-                        // not exposed as a stable XCUIElement on iOS 27. Use the
-                        // confirmed market page surface for the same upper-page
-                        // drag probe without coupling the stress test to that
-                        // implementation detail.
+                        // Pull vertically to keep the market named in this cycle active.
                         let marketSurface = element("market.root")
                         try require(marketSurface.waitForExistence(timeout: 5), "Missing market surface")
                         let start = marketSurface.coordinate(withNormalizedOffset: CGVector(dx: 0.35, dy: 0.25))
-                        let end = marketSurface.coordinate(withNormalizedOffset: CGVector(dx: 0.65, dy: 0.35))
+                        let end = marketSurface.coordinate(withNormalizedOffset: CGVector(dx: 0.35, dy: 0.35))
                         start.press(forDuration: 0.05, thenDragTo: end)
+                        try selected(tab)
                     }
 
                     // Also exercise background entry with a sheet covering the globe.
