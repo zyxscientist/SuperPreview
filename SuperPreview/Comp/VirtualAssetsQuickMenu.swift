@@ -40,9 +40,8 @@ struct VirtualAssetsQuickMenu: View {
                     action: onTrade
                 ),
                 AssetQuickMenuItem(
-                    title: language.text(.todayOrders),
+                    title: language.text(.tradeQuickMenuTodayOrders),
                     imageName: "today_order_outline",
-                    accessibilityLabel: language.accessibilityText(.todayOrders),
                     action: onTodayOrders
                 ),
                 AssetQuickMenuItem(
