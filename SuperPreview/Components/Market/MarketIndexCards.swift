@@ -83,6 +83,8 @@ struct MarketIndexQuote: Identifiable {
 }
 
 struct MarketIndexCards: View {
+    static let cardHeight: CGFloat = 133
+
     let indices: [MarketIndexQuote]
     let reducesGlass: Bool
     let surface: MarketIndexCardSurface
@@ -120,7 +122,7 @@ struct MarketIndexCards: View {
                 if #available(iOS 26.0, *), usesGlass {
                     Color.clear
                         .frame(maxWidth: .infinity)
-                        .frame(height: 133)
+                        .frame(height: Self.cardHeight)
                         .glassEffect(.regular, in: shape)
                 } else if surface == .frostedGlass && !reduceTransparency {
                     shape.fill(frostedThickness.material)
@@ -128,11 +130,11 @@ struct MarketIndexCards: View {
                             shape.strokeBorder(Color("color-separator1"), lineWidth: 0.5)
                         }
                         .frame(maxWidth: .infinity)
-                        .frame(height: 133)
+                        .frame(height: Self.cardHeight)
                 } else {
                     shape.fill(Color("color-grayscale1"))
                         .frame(maxWidth: .infinity)
-                        .frame(height: 133)
+                        .frame(height: Self.cardHeight)
                 }
             }
         }
@@ -178,7 +180,7 @@ private struct MarketIndexCard: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(.horizontal, 10)
         .padding(.top, 10)
-        .frame(height: 133, alignment: .top)
+        .frame(height: MarketIndexCards.cardHeight, alignment: .top)
         .accessibilityElement(children: .combine)
         .accessibilityIdentifier("market.index.\(quote.id)")
     }

@@ -20,6 +20,7 @@ struct MarketView: View {
     @State private var connectDirection: MarketConnectDirection = .north
     @State private var isShowingDebugPanel = false
     @State private var isShaderOnly = false
+    @State private var isHidingIndices = false
     @State private var marketGlobeOrientation = MarketGlobeOrientation()
     @State private var globeRotation: MarketGlobeRotation?
     @State private var globeExposingPages: Set<String> = ["港股"]
@@ -67,6 +68,7 @@ struct MarketView: View {
                 indexCardSurface: $indexCardSurface,
                 indexCardFrostedThickness: $indexCardFrostedThickness,
                 isShaderOnly: $isShaderOnly,
+                isHidingIndices: $isHidingIndices,
                 globeOrientation: { globeRotation?.value(at: Date()) ?? marketGlobeOrientation },
                 selectedTab: selectedTab
             )
@@ -177,13 +179,21 @@ struct MarketView: View {
 
         return VStack(spacing: 32) {
             if !indices.isEmpty {
-                MarketIndexCards(
-                    indices: indices,
-                    reducesGlass: demoAppearanceStore.isReducedLiquidGlassUsageEnabled,
-                    surface: indexCardSurface,
-                    frostedThickness: indexCardFrostedThickness
-                )
-                .padding(.horizontal, 16)
+                if isHidingIndices {
+                    // Keep the card footprint so the globe's bottom fade stays
+                    // unobstructed and the components below keep their position.
+                    Color.clear
+                        .frame(height: MarketIndexCards.cardHeight)
+                        .accessibilityHidden(true)
+                } else {
+                    MarketIndexCards(
+                        indices: indices,
+                        reducesGlass: demoAppearanceStore.isReducedLiquidGlassUsageEnabled,
+                        surface: indexCardSurface,
+                        frostedThickness: indexCardFrostedThickness
+                    )
+                    .padding(.horizontal, 16)
+                }
 
                 if tab == "港股" {
                     MarketBreadthDistributionView()
@@ -406,6 +416,7 @@ private struct MarketDebugPanel: View {
     @Binding var indexCardSurface: MarketIndexCardSurface
     @Binding var indexCardFrostedThickness: MarketIndexCardFrostedThickness
     @Binding var isShaderOnly: Bool
+    @Binding var isHidingIndices: Bool
     let globeOrientation: () -> MarketGlobeOrientation
     let selectedTab: String
 
@@ -445,6 +456,11 @@ private struct MarketDebugPanel: View {
                 .accessibilityIdentifier("market.debug.reduceLiquidGlass")
 
                 indexCardMaterialControls
+
+                Toggle(interfaceLanguage.text(.hideIndices), isOn: $isHidingIndices)
+                    .font(.system(size: 16, weight: .medium))
+                    .foregroundColor(Color("color-text1"))
+                    .accessibilityIdentifier("market.debug.hideIndices")
 
                 Toggle(interfaceLanguage.text(.showShaderOnly), isOn: $isShaderOnly)
                     .font(.system(size: 16, weight: .medium))

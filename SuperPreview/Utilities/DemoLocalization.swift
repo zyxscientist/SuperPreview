@@ -139,7 +139,7 @@ enum DemoCopyKey {
     case marketIndexMaterialThick, marketIndexMaterialUltraThick
     case marketCryptoBitcoin, marketCryptoEthereum, marketCryptoSolana
     case crypto24hRankings, cryptoMarketCap, cryptoGainers, cryptoLosers, cryptoTurnover
-    case marketGlobeAccessibility, exportMarketGlobeParameters, showShaderOnly
+    case marketGlobeAccessibility, exportMarketGlobeParameters, showShaderOnly, hideIndices
     case marketGlobeExportFailedTitle, marketGlobeExportFailedMessage
     case marketBreadthDistribution, marketBreadthUpdatedFormat
     case marketBreadthDownAccessibilityFormat, marketBreadthUpAccessibilityFormat
@@ -447,6 +447,7 @@ private enum DemoCopy {
         .marketGlobeAccessibility: ("市场地球仪", "市場地球儀", "Market globe"),
         .exportMarketGlobeParameters: ("导出当前参数", "匯出目前參數", "Export Current Parameters"),
         .showShaderOnly: ("仅显示 Shader", "只顯示 Shader", "Show Shader Only"),
+        .hideIndices: ("隐藏指数", "隱藏指數", "Hide Indices"),
         .marketGlobeExportFailedTitle: ("导出失败", "匯出失敗", "Export Failed"),
         .marketGlobeExportFailedMessage: ("无法生成参数文件，请重试。", "無法產生參數檔案，請重試。", "The parameter file could not be created. Please try again."),
         .marketBreadthDistribution: ("涨跌分布", "漲跌分布", "Market Overview"),
