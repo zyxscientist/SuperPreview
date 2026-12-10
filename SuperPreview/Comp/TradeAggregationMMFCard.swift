@@ -24,11 +24,20 @@ struct TradeAggregationMMFCard: View {
         self.onSubscribe = onSubscribe
     }
 
+    private var logoAssetName: String {
+        switch language {
+        case .simplifiedChinese: return "mmf_logo_zh_hans"
+        case .traditionalChinese: return "mmf_logo_zh_hant"
+        case .english: return "mmf_logo_en"
+        }
+    }
+
     var body: some View {
         HStack(spacing: 10) {
             HStack(spacing: 8) {
-                Image("mmf_logo")
+                Image(logoAssetName)
                     .resizable()
+                    .scaledToFit()
                     .frame(
                         width: TradeAggregationMMFCardStyle.logoSize.width,
                         height: TradeAggregationMMFCardStyle.logoSize.height
