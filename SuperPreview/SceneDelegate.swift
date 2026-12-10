@@ -103,5 +103,30 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate {
         }
     }
 
+    /// Orientations declared in Info.plist for iPhone. Returning this keeps
+    /// non-Duo devices unchanged, because a scene delegate return value
+    /// replaces the Info.plist value rather than intersecting with it.
+    private static let infoPlistOrientations: UIInterfaceOrientationMask = [
+        .portrait,
+        .landscapeLeft,
+        .landscapeRight
+    ]
+
+    // MARK: - Duo orientation lock
+
+    /// The folded Duo outer display is portrait-only; every other screen keeps
+    /// the orientations declared in Info.plist.
+    ///
+    /// UIKit calls this through the `supportedInterfaceOrientationsForWindowScene:`
+    /// selector, which Swift renames to `supportedInterfaceOrientations(for:)`.
+    func supportedInterfaceOrientations(
+        for windowScene: UIWindowScene
+    ) -> UIInterfaceOrientationMask {
+        guard DuoPosture.posture(for: windowScene.screen.bounds.size) == .foldedPortrait else {
+            return Self.infoPlistOrientations
+        }
+        return .portrait
+    }
+
 
 }

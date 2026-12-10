@@ -613,7 +613,7 @@ private struct TradeAggregationMRMaintenanceStateView: View {
     }
 }
 
-private struct TradeAggregationDebugPanel: View {
+struct TradeAggregationDebugPanel: View {
     @Binding var language: DemoLanguage
     @Binding var isLiveDataEnabled: Bool
     @Binding var isMRTestingEnabled: Bool
@@ -773,5 +773,45 @@ struct TradeAggregationDemoView_Previews: PreviewProvider {
             .previewLayout(.fixed(width: 440, height: 956))
             .previewDisplayName("iPhone 17 Pro Max · 440×956")
         }
+    }
+}
+
+/// Hosts `TradeAggregationDebugPanel` from the Duo pane controls.
+///
+/// The Duo pane controls belong to the window rather than to the trade page,
+/// so the panel's demo-only toggles live here instead of inside the page.
+struct DuoTradeDebugPanelHost: View {
+    @EnvironmentObject private var demoLanguageStore: DemoLanguageStore
+    @EnvironmentObject private var demoAppearanceStore: DemoAppearanceStore
+    @State private var isLiveDataEnabled = false
+    @State private var isMRTestingEnabled = false
+    @State private var isSummerAdvertisementEnabled = false
+    @State private var isInAppNotificationSimulationEnabled = false
+    @State private var isMultipleInAppNotificationSimulationEnabled = false
+
+    var body: some View {
+        TradeAggregationDebugPanel(
+            language: demoLanguageBinding,
+            isLiveDataEnabled: $isLiveDataEnabled,
+            isMRTestingEnabled: $isMRTestingEnabled,
+            isSummerAdvertisementEnabled: $isSummerAdvertisementEnabled,
+            isInAppNotificationSimulationEnabled: $isInAppNotificationSimulationEnabled,
+            isMultipleInAppNotificationSimulationEnabled: $isMultipleInAppNotificationSimulationEnabled,
+            isReducedLiquidGlassUsageEnabled: reducedLiquidGlassUsageBinding
+        )
+    }
+
+    private var demoLanguageBinding: Binding<DemoLanguage> {
+        Binding(
+            get: { demoLanguageStore.language },
+            set: { demoLanguageStore.language = $0 }
+        )
+    }
+
+    private var reducedLiquidGlassUsageBinding: Binding<Bool> {
+        Binding(
+            get: { demoAppearanceStore.isReducedLiquidGlassUsageEnabled },
+            set: { demoAppearanceStore.setReducedLiquidGlassUsageEnabled($0) }
+        )
     }
 }

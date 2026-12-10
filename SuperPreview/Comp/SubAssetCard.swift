@@ -28,6 +28,8 @@ enum TradeAggregationExpansionStorageKey {
     static let stockHoldingGroups = "tradeAggregation.holdingGroups.stock.collapsedMarkets"
     static let fundHoldingGroups = "tradeAggregation.holdingGroups.fund.collapsedCurrencies"
     static let virtualAssetHoldingGroups = "tradeAggregation.holdingGroups.virtualAsset.collapsedCategories"
+    /// The sub-asset card selected on the Duo unfolded layout.
+    static let duoSelectedCard = "tradeAggregation.duo.selectedSubAssetCard"
 }
 
 enum TradeAggregationExpansionState {

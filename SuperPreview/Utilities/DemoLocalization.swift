@@ -244,6 +244,8 @@ enum DemoCopyKey {
     case simulateLiveData, liveDataOn, liveDataOff, mrTestMode, mrTestDetails
     case showSummerCampaign, summerCampaignDetails
     case enableDebugStateMatrix, restoreNormalAndLiveData
+    case mmfTagline, mmfSubscribe
+    case assetColumnWidth
 }
 
 extension DemoLanguage {
@@ -712,6 +714,7 @@ private enum DemoCopy {
         .cryptocurrency: ("加密货币", "加密貨幣", "Crypto"),
         .positions: ("持仓", "持倉", "Positions"),
         .positionDetails: ("持仓明细", "持倉明細", "Position Details"),
+        .assetColumnWidth: ("资产栏宽度", "資產欄寬度", "Asset column width"),
         .totalAssets: ("总资产", "總資產", "Total Assets"),
         .totalProfitLoss: ("总盈亏", "總盈虧", "Total P/L"),
         .netAssets: ("净资产", "淨資產", "Net Assets"),
@@ -796,6 +799,8 @@ private enum DemoCopy {
         .limitedTime: ("限时活动", "活動到期即止", "LIMITED TIME"),
         .summerCampaignHeadline: ("夏季新客开户礼遇", "暑期新客開戶禮遇", "SUMMER WELCOME OFFER"),
         .summerCampaignPeriod: ("活动期限 2026.7.10–10.31", "活動期限 2026.7.10–10.31", "JUL 10 – OCT 31, 2026"),
+        .mmfTagline: ("T+0 当日计息，闲钱不闲置", "T+0 當日計息，閒錢不閒置", "T+0 same-day interest, idle cash put to work"),
+        .mmfSubscribe: ("申购", "申購", "Subscribe"),
         .simulateLiveData: ("模拟实时数据", "模擬即時資料", "Simulate Live Data"),
         .liveDataOn: ("不同资产会以各自节奏持续刷新", "不同資產會按各自節奏持續更新", "Each asset refreshes continuously at its own pace."),
         .liveDataOff: ("开启后模拟推送，数字会小幅变化", "開啟後模擬推送，數值會輕微變動", "Simulates live updates with small value changes."),

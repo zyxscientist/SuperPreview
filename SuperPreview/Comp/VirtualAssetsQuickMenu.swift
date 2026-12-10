@@ -10,6 +10,7 @@
 import SwiftUI
 
 struct VirtualAssetsQuickMenu: View {
+    let itemHeight: CGFloat
     let onTrade: () -> Void
     let onTodayOrders: () -> Void
     let onInternalTransfer: () -> Void
@@ -18,12 +19,14 @@ struct VirtualAssetsQuickMenu: View {
     @Environment(\.demoLanguage) private var language
 
     init(
+        itemHeight: CGFloat = 74,
         onTrade: @escaping () -> Void = {},
         onTodayOrders: @escaping () -> Void = {},
         onInternalTransfer: @escaping () -> Void = {},
         onFundRecords: @escaping () -> Void = {},
         onMore: @escaping () -> Void = {}
     ) {
+        self.itemHeight = itemHeight
         self.onTrade = onTrade
         self.onTodayOrders = onTodayOrders
         self.onInternalTransfer = onInternalTransfer
@@ -60,7 +63,8 @@ struct VirtualAssetsQuickMenu: View {
                     imageName: "more_outline",
                     action: onMore
                 )
-            ]
+            ],
+            itemHeight: itemHeight
         )
     }
 }

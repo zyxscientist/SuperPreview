@@ -57,11 +57,10 @@ struct TotalAsset: View {
             HStack(alignment: .bottom, spacing: 0) {
                 AssetAmountText(numberIsHidden ? "***" : displayedTotalAmount)
                     .foregroundColor(Color("color-text1"))
-                    .frame(width: 230, height: 40, alignment: .leading)
                     .lineLimit(1)
                     .minimumScaleFactor(0.8)
-
-                Spacer(minLength: 0)
+                    .frame(minWidth: 0, maxWidth: 230, minHeight: 40, maxHeight: 40, alignment: .leading)
+                    .frame(maxWidth: .infinity, alignment: .leading)
 
                 if !numberIsHidden && isDataAvailable {
                     AssetChart()

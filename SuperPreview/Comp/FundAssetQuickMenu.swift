@@ -10,6 +10,7 @@
 import SwiftUI
 
 struct FundAssetQuickMenu: View {
+    let itemHeight: CGFloat
     let onDeposit: () -> Void
     let onTransactionRecords: () -> Void
     let onRecurringInvestment: () -> Void
@@ -18,12 +19,14 @@ struct FundAssetQuickMenu: View {
     @Environment(\.demoLanguage) private var language
 
     init(
+        itemHeight: CGFloat = 74,
         onDeposit: @escaping () -> Void = {},
         onTransactionRecords: @escaping () -> Void = {},
         onRecurringInvestment: @escaping () -> Void = {},
         onStatement: @escaping () -> Void = {},
         onMore: @escaping () -> Void = {}
     ) {
+        self.itemHeight = itemHeight
         self.onDeposit = onDeposit
         self.onTransactionRecords = onTransactionRecords
         self.onRecurringInvestment = onRecurringInvestment
@@ -61,7 +64,8 @@ struct FundAssetQuickMenu: View {
                     imageName: "more_outline",
                     action: onMore
                 )
-            ]
+            ],
+            itemHeight: itemHeight
         )
     }
 }

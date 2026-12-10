@@ -19,18 +19,27 @@ struct MainView: View {
     @State private var isShowingTradeDebugPanel = false
     @State private var isShowingMarketDebugPanel = false
     @State private var isShowingNewsDebugPanel = false
+    @State private var isShowingDuoTradeDebugPanel = false
     @State private var isToastDemoEnabled = false
+    @State private var duoPosture: DuoPosture?
     private let isPreview = PreviewRuntime.isRunning || PreviewRuntime.isUITesting
     private let toastPresenter: ToastPresenter?
 
     init(toastPresenter: ToastPresenter? = nil) {
         self.toastPresenter = toastPresenter
+        #if DEBUG
+        if let initialTab = PreviewRuntime.duoInitialTab {
+            _selectedTab = State(initialValue: initialTab)
+        }
+        #endif
     }
     
     @ViewBuilder
     var body: some View {
         #if DEBUG
-        if PreviewRuntime.isBackSwipeHarnessTesting {
+        if PreviewRuntime.isDuoProbe {
+            DuoGeometryProbeView()
+        } else if PreviewRuntime.isBackSwipeHarnessTesting {
             NavigationBackSwipeHarnessView()
         } else {
             mainContent
@@ -41,8 +50,14 @@ struct MainView: View {
     }
 
     private var mainContent: some View {
-        NavigationView {
-            if #available(iOS 14.0, *) {
+        ZStack {
+            DuoPostureReader(posture: $duoPosture)
+
+            if let duoPosture {
+                duoContent(posture: duoPosture)
+            } else {
+                NavigationView {
+                    if #available(iOS 14.0, *) {
                 ZStack {
                     tabLayer(.tab1) {
                         WatchlistRedesignDemoView(
@@ -110,7 +125,10 @@ struct MainView: View {
                 // Fallback on earlier versions
             }
         }
-        // Inject above NavigationView so every NavigationLink destination gets
+                .navigationViewStyle(StackNavigationViewStyle())
+            }
+        }
+        // Inject above the content so every NavigationLink destination gets
         // the same language store as the source page.
         .environmentObject(demoLanguageStore)
         .environmentObject(demoAppearanceStore)
@@ -121,9 +139,15 @@ struct MainView: View {
                 LaunchScreen()
             }
         }
-        .navigationViewStyle(StackNavigationViewStyle())
         .sheet(isPresented: $isShowingNewsDebugPanel) {
             NewsDebugPanel(language: demoLanguageBinding)
+                .environment(\.demoLanguage, demoLanguageStore.language)
+                .presentationDragIndicator(.visible)
+        }
+        .sheet(isPresented: $isShowingDuoTradeDebugPanel) {
+            DuoTradeDebugPanelHost()
+                .environmentObject(demoLanguageStore)
+                .environmentObject(demoAppearanceStore)
                 .environment(\.demoLanguage, demoLanguageStore.language)
                 .presentationDragIndicator(.visible)
         }
@@ -132,6 +156,49 @@ struct MainView: View {
         .onChange(of: toastDemoMessage) { _, message in
             toastPresenter?.setDemoMessage(message)
         }
+    }
+
+    @ViewBuilder
+    private func duoContent(posture: DuoPosture) -> some View {
+        ZStack {
+            tabLayer(.tab1) {
+                WatchlistRedesignDemoView(
+                    showsMainTabBar: false,
+                    showsNavigationBarTitle: false,
+                    debugPresentation: $isShowingWatchlistDebugPanel
+                )
+            }
+            tabLayer(.tab2) {
+                TradeAggregationDuoView(posture: posture)
+            }
+            tabLayer(.tab3) {
+                MarketView(
+                    debugPresentation: $isShowingMarketDebugPanel,
+                    isActive: selectedTab == .tab3
+                )
+            }
+            tabLayer(.tab4) {
+                WealthView()
+            }
+            tabLayer(.tab5) {
+                NewsDemoView()
+            }
+            tabLayer(.tab6) {
+                CompareView()
+            }
+        }
+        // The pane controls belong to the window, not to any single tab, so
+        // they sit above every tab layer. They also extend into the trailing
+        // safe area, which is the strip the system reserves for them.
+        .overlay(alignment: .trailing) {
+            DuoPaneControls(
+                selectedTab: $selectedTab,
+                debugAction: { isShowingDuoTradeDebugPanel = true }
+            )
+            .ignoresSafeArea(.container, edges: .trailing)
+        }
+        .environment(\.duoPosture, posture)
+        .background(Color("color-base1").ignoresSafeArea())
     }
 
     private var toastDemoMessage: String? {
