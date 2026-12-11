@@ -84,6 +84,7 @@ struct StockSubAssetCard: View {
     var body: some View {
         SubAssetCardContainer {
             SubAssetCardHeader(
+                category: .stocks,
                 currency: model.currency,
                 netAsset: model.netAsset,
                 profitLossTitle: language.text(.todayProfitLoss),

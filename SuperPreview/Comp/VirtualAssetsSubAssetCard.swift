@@ -69,6 +69,7 @@ struct VirtualAssetsSubAssetCard: View {
     var body: some View {
         SubAssetCardContainer {
             SubAssetCardHeader(
+                category: .virtualAssets,
                 currency: model.currency,
                 netAsset: model.netAsset,
                 profitLossTitle: nil,

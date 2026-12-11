@@ -21,6 +21,7 @@ enum TradeAggregationDuoLayout {
     static let minimumHoldingsColumnWidth: CGFloat = 360
     static let dividerHitWidth: CGFloat = 32
     static let cardSpacing: CGFloat = 16
+    static let cardSelectionStrokeWidth: CGFloat = 2
     static let sectionSpacing: CGFloat = 12
     static let horizontalPadding: CGFloat = 16
     /// The quick menu is pinned to the bottom of the card column.
@@ -52,6 +53,8 @@ struct TradeAggregationDuoView: View {
     @GestureState private var dividerTranslation: CGFloat = 0
     @AppStorage(TradeAggregationExpansionStorageKey.duoSelectedCard)
     private var persistedSelectedCard = AssetCategory.stocks.rawValue
+    @AppStorage(TradeAggregationExpansionStorageKey.duoCardOrder)
+    private var persistedCardOrder = ""
     @EnvironmentObject private var demoAppearanceStore: DemoAppearanceStore
     @Environment(\.demoLanguage) private var language
 
@@ -236,36 +239,77 @@ struct TradeAggregationDuoView: View {
         }
     }
 
+    @ViewBuilder
     private var cardStack: some View {
-        VStack(spacing: TradeAggregationDuoLayout.cardSpacing) {
-            ForEach(AssetCategory.allCases) { category in
-                selectableCard(for: category)
+        if #available(iOS 27, *) {
+            VStack(spacing: TradeAggregationDuoLayout.cardSpacing) {
+                assetCards.reorderable()
+            }
+            .reorderContainer(for: AssetCategory.self, move: reorderCards)
+        } else {
+            VStack(spacing: TradeAggregationDuoLayout.cardSpacing) {
+                assetCards
             }
         }
     }
 
+    private var assetCards: some DynamicViewContent {
+        ForEach(cardOrder) { category in
+            selectableCard(for: category)
+        }
+    }
+
+    private var cardOrder: [AssetCategory] {
+        let savedOrder = persistedCardOrder.split(separator: ",").compactMap {
+            AssetCategory(rawValue: String($0))
+        }
+        var seen = Set<AssetCategory>()
+        return (savedOrder + AssetCategory.allCases).filter { seen.insert($0).inserted }
+    }
+
+    @available(iOS 27, *)
+    private func reorderCards(_ difference: ReorderDifference<AssetCategory.ID, ReorderableSingleCollectionIdentifier>) {
+        let currentOrder = cardOrder
+        let moving = difference.sources
+        var reordered = currentOrder.filter { !moving.contains($0) }
+
+        switch difference.destination.position {
+        case .before(let category):
+            guard let destination = reordered.firstIndex(of: category) else { return }
+            reordered.insert(contentsOf: moving, at: destination)
+        case .end:
+            reordered.append(contentsOf: moving)
+        }
+
+        guard reordered != currentOrder else { return }
+        persistedCardOrder = reordered.map(\.rawValue).joined(separator: ",")
+    }
+
     private func selectableCard(for category: AssetCategory) -> some View {
         let isSelected = selectedCategory == category
+        let shape = RoundedRectangle(cornerRadius: SubAssetCardStyle.cornerRadius, style: .continuous)
+        let strokeWidth = TradeAggregationDuoLayout.cardSelectionStrokeWidth
 
         return Button {
             select(category)
         } label: {
             subAssetCard(for: category)
                 .overlay {
-                    RoundedRectangle(cornerRadius: 20, style: .continuous)
-                        .strokeBorder(
-                            isSelected ? Color("color-baser") : Color.clear,
-                            lineWidth: isSelected ? 1 : 0
-                        )
+                    if isSelected {
+                        ZStack {
+                            shape.strokeBorder(Color("color-base1"), lineWidth: strokeWidth)
+
+                            RoundedRectangle(
+                                cornerRadius: SubAssetCardStyle.cornerRadius + strokeWidth,
+                                style: .continuous
+                            )
+                            .strokeBorder(Color("color-baser"), lineWidth: strokeWidth)
+                            .padding(-strokeWidth)
+                        }
+                        .allowsHitTesting(false)
+                    }
                 }
-                .overlay {
-                    RoundedRectangle(cornerRadius: 20, style: .continuous)
-                        .strokeBorder(
-                            isSelected ? Color("color-separator1") : Color.clear,
-                            lineWidth: isSelected ? 3 : 0
-                        )
-                }
-                .contentShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
+                .contentShape([.interaction, .dragPreview], shape)
         }
         .buttonStyle(PlainButtonStyle())
         .accessibilityAddTraits(isSelected ? .isSelected : [])

@@ -30,6 +30,7 @@ enum TradeAggregationExpansionStorageKey {
     static let virtualAssetHoldingGroups = "tradeAggregation.holdingGroups.virtualAsset.collapsedCategories"
     /// The sub-asset card selected on the Duo unfolded layout.
     static let duoSelectedCard = "tradeAggregation.duo.selectedSubAssetCard"
+    static let duoCardOrder = "tradeAggregation.duo.subAssetCardOrder"
 }
 
 enum TradeAggregationExpansionState {
@@ -76,6 +77,10 @@ enum SubAssetCardValue {
     }
 }
 
+enum SubAssetCardStyle {
+    static let cornerRadius: CGFloat = 20
+}
+
 struct SubAssetCardContainer<Content: View>: View {
     let content: Content
 
@@ -90,7 +95,7 @@ struct SubAssetCardContainer<Content: View>: View {
         .frame(maxWidth: .infinity, alignment: .topLeading)
         .padding(12)
         .background(Color("color-grayscale1"))
-        .clipShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
+        .clipShape(RoundedRectangle(cornerRadius: SubAssetCardStyle.cornerRadius, style: .continuous))
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("trade.subAssetCard")
     }
@@ -124,6 +129,8 @@ extension View {
 
 struct SubAssetCardHeader: View {
     @Environment(\.marketColorReversed) private var marketColorReversed
+    @Environment(\.duoPosture) private var duoPosture
+    let category: AssetCategory
     let currency: String
     let netAsset: String
     let profitLossTitle: String?
@@ -136,10 +143,20 @@ struct SubAssetCardHeader: View {
     var body: some View {
         HStack(alignment: .top, spacing: 0) {
             VStack(alignment: .leading, spacing: 4) {
-                Text("\(language.text(.netAssets)) · \(currency)")
-                    .font(.custom("PlusJakartaSans-Regular", size: 14, relativeTo: .subheadline))
-                    .foregroundColor(Color("color-text-60"))
-                    .frame(height: 20)
+                HStack(spacing: 8) {
+                    if duoPosture == .unfoldedLandscape {
+                        Text(category.title(language: language))
+                            .font(.custom("PlusJakartaSans-Bold", size: 14, relativeTo: .subheadline))
+                            .foregroundColor(Color("color-text1"))
+                    }
+
+                    Text("\(language.text(.netAssets)) · \(currency)")
+                        .font(.custom("PlusJakartaSans-Regular", size: 14, relativeTo: .subheadline))
+                        .foregroundColor(Color("color-text-60"))
+                }
+                .lineLimit(1)
+                .minimumScaleFactor(0.8)
+                .frame(height: 20)
 
                 AssetAmountText(
                     SubAssetCardValue.display(netAsset, isNumberHidden: isNumberHidden),

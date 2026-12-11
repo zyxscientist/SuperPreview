@@ -220,6 +220,47 @@ final class TradeAggregationDuoUITests: XCTestCase {
         )
     }
 
+    func testUnfoldedDragReordersCardsAndKeepsSelection() throws {
+        app.terminate()
+        app.launchArguments += [
+            "-tradeAggregation.subAssetCard.stock.isExpanded", "NO",
+            "-tradeAggregation.subAssetCard.fund.isExpanded", "NO",
+            "-tradeAggregation.subAssetCard.virtualAsset.isExpanded", "NO"
+        ]
+        app.launch()
+        waitFor("mainTab.tab2").tap()
+        try requireUnfoldedPosture()
+
+        let cards = ["stocks", "funds", "virtualAssets"]
+            .map { waitFor("trade.duo.card.\($0)") }
+            .sorted { $0.frame.minY < $1.frame.minY }
+        let originalFirst = cards[0]
+        let originalSecond = cards[1]
+        originalFirst.tap()
+        XCTAssertTrue(originalFirst.isSelected)
+
+        func dragBefore(_ source: XCUIElement, _ target: XCUIElement) {
+            let start = source.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.28))
+            let destination = target.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.12))
+            start.press(forDuration: 0.65, thenDragTo: destination, withVelocity: .slow, thenHoldForDuration: 0.3)
+        }
+
+        dragBefore(originalSecond, originalFirst)
+        XCTAssertLessThan(originalSecond.frame.minY, originalFirst.frame.minY)
+        XCTAssertTrue(originalFirst.isSelected)
+        XCTAssertFalse(originalSecond.isSelected)
+
+        app.terminate()
+        app.launch()
+        waitFor("mainTab.tab2").tap()
+        try requireUnfoldedPosture()
+        XCTAssertLessThan(originalSecond.frame.minY, originalFirst.frame.minY)
+        XCTAssertTrue(originalFirst.isSelected)
+
+        dragBefore(originalFirst, originalSecond)
+        XCTAssertLessThan(originalFirst.frame.minY, originalSecond.frame.minY)
+    }
+
     func testUnfoldedQuickMenuFollowsSelectedCard() throws {
         waitFor("mainTab.tab2").tap()
         try requireUnfoldedPosture()
