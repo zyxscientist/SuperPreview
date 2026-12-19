@@ -96,6 +96,7 @@
 		84F2001C2F7C000000ABC001 /* VirtualAssetHoldingListGroup.swift in Sources */ = {isa = PBXBuildFile; fileRef = 84F2001B2F7C000000ABC001 /* VirtualAssetHoldingListGroup.swift */; };
 		84F2001E2F7D000000ABC001 /* TradeAggregationDemoView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 84F2001D2F7D000000ABC001 /* TradeAggregationDemoView.swift */; };
 		DU0B0001A0000000000000001 /* TradeAggregationDuoView.swift in Sources */ = {isa = PBXBuildFile; fileRef = DU0B0000A0000000000000001 /* TradeAggregationDuoView.swift */; };
+		4908819FC80947A6AD0F1A39 /* DuoStockOrderView.swift in Sources */ = {isa = PBXBuildFile; fileRef = DEEB7031F7C14B5582018E5F /* DuoStockOrderView.swift */; };
 		DU0B0001A0000000000000002 /* DuoLayout.swift in Sources */ = {isa = PBXBuildFile; fileRef = DU0B0000A0000000000000002 /* DuoLayout.swift */; };
 		DU0B0001A0000000000000003 /* DuoMainTabBar.swift in Sources */ = {isa = PBXBuildFile; fileRef = DU0B0000A0000000000000003 /* DuoMainTabBar.swift */; };
 		DU0B0001A0000000000000004 /* TradeAggregationMMFCard.swift in Sources */ = {isa = PBXBuildFile; fileRef = DU0B0000A0000000000000004 /* TradeAggregationMMFCard.swift */; };
@@ -168,6 +169,14 @@
 		A1B2C3D4E5F6000000000024 /* StockOrderTodayOrder.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1B2C3D4E5F6000000000025 /* StockOrderTodayOrder.swift */; };
 		A1B2C3D4E5F6000000000026 /* StockOrderOrdersAndPositions.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1B2C3D4E5F6000000000027 /* StockOrderOrdersAndPositions.swift */; };
 		A1B2C3D4E5F6000000000028 /* StockOrderTradeActionBar.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1B2C3D4E5F6000000000029 /* StockOrderTradeActionBar.swift */; };
+		2CF6A57A4D3C4FF6BEAFC58A /* DuoStockPositionsPane.swift in Sources */ = {isa = PBXBuildFile; fileRef = D1BE6863E357421EB3FC400C /* DuoStockPositionsPane.swift */; };
+		DAEB79D23018448C9871DFC7 /* DuoStockOrdersPane.swift in Sources */ = {isa = PBXBuildFile; fileRef = 767D7307AE7E4AA0B80E85F2 /* DuoStockOrdersPane.swift */; };
+		276AB1CD3D2549CCAC15ABAE /* DuoStockActivity.swift in Sources */ = {isa = PBXBuildFile; fileRef = 642D21D5889C4DC28FFB60B4 /* DuoStockActivity.swift */; };
+		40987F781C924011A0FA7E82 /* DuoStockOrderSheets.swift in Sources */ = {isa = PBXBuildFile; fileRef = A9A43E628EAE4D4AA0602DDE /* DuoStockOrderSheets.swift */; };
+		487D4B29C61F4453B8C14738 /* DuoStockOrderSearch.swift in Sources */ = {isa = PBXBuildFile; fileRef = ABB1895214A54416B0A6A1FA /* DuoStockOrderSearch.swift */; };
+		ED055E6D6FD147D9B90FFC1E /* DuoStockOrderForm.swift in Sources */ = {isa = PBXBuildFile; fileRef = 041333BC93994F10A353BF84 /* DuoStockOrderForm.swift */; };
+		FDF0D43287C74B4D94A20CF4 /* DuoStockQuotePane.swift in Sources */ = {isa = PBXBuildFile; fileRef = C624C22185124B52B7527E3A /* DuoStockQuotePane.swift */; };
+		792840437FB34480A7EAF9EF /* DuoStockOrderLayout.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8A84941249634AAA877F895F /* DuoStockOrderLayout.swift */; };
 		A1B2C3D4E5F6000000000033 /* StockOrderDemoViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1B2C3D4E5F6000000000032 /* StockOrderDemoViewModel.swift */; };
 		A1B2C3D4E5F6000000000035 /* StockOrderDemoView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1B2C3D4E5F6000000000034 /* StockOrderDemoView.swift */; };
 		A1B2C3D4E5F6000000000036 /* StockOrderConfirmationSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1B2C3D4E5F6000000000037 /* StockOrderConfirmationSheet.swift */; };
@@ -176,6 +185,7 @@
 		A7B800012F99000000ABC001 /* MarketBreadthDistributionView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A7B800002F99000000ABC001 /* MarketBreadthDistributionView.swift */; };
 		AA1700030000000000000001 /* TradeLayoutAdaptationUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA1700010000000000000001 /* TradeLayoutAdaptationUITests.swift */; };
 		DU0F0001A0000000000000001 /* TradeAggregationDuoUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = DU0F0000A0000000000000001 /* TradeAggregationDuoUITests.swift */; };
+		3A378171AFBF417F85C5F669 /* DuoStockOrderUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 874A69B04C7A4C439348052A /* DuoStockOrderUITests.swift */; };
 		AA17000D0000000000000001 /* StockOrderConfirmationSheetUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA17000C0000000000000001 /* StockOrderConfirmationSheetUITests.swift */; };
 		AA17000F0000000000000001 /* TodayOrdersPageUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA17000E0000000000000001 /* TodayOrdersPageUITests.swift */; };
 		AA1700110000000000000001 /* StockOrderAdvancedTradingUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA1700100000000000000001 /* StockOrderAdvancedTradingUITests.swift */; };
@@ -373,6 +383,7 @@
 		84F2001B2F7C000000ABC001 /* VirtualAssetHoldingListGroup.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VirtualAssetHoldingListGroup.swift; sourceTree = "<group>"; };
 		84F2001D2F7D000000ABC001 /* TradeAggregationDemoView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TradeAggregationDemoView.swift; sourceTree = "<group>"; };
 		DU0B0000A0000000000000001 /* TradeAggregationDuoView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TradeAggregationDuoView.swift; sourceTree = "<group>"; };
+		DEEB7031F7C14B5582018E5F /* DuoStockOrderView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DuoStockOrderView.swift; sourceTree = "<group>"; };
 		DU0B0000A0000000000000002 /* DuoLayout.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DuoLayout.swift; sourceTree = "<group>"; };
 		DU0D0001A0000000000000001 /* VerticalTabbar */ = {
 			isa = PBXGroup;
@@ -522,6 +533,14 @@
 		A1B2C3D4E5F6000000000025 /* StockOrderTodayOrder.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StockOrderTodayOrder.swift; sourceTree = "<group>"; };
 		A1B2C3D4E5F6000000000027 /* StockOrderOrdersAndPositions.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StockOrderOrdersAndPositions.swift; sourceTree = "<group>"; };
 		A1B2C3D4E5F6000000000029 /* StockOrderTradeActionBar.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StockOrderTradeActionBar.swift; sourceTree = "<group>"; };
+		D1BE6863E357421EB3FC400C /* DuoStockPositionsPane.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DuoStockPositionsPane.swift; sourceTree = "<group>"; };
+		767D7307AE7E4AA0B80E85F2 /* DuoStockOrdersPane.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DuoStockOrdersPane.swift; sourceTree = "<group>"; };
+		642D21D5889C4DC28FFB60B4 /* DuoStockActivity.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DuoStockActivity.swift; sourceTree = "<group>"; };
+		A9A43E628EAE4D4AA0602DDE /* DuoStockOrderSheets.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DuoStockOrderSheets.swift; sourceTree = "<group>"; };
+		ABB1895214A54416B0A6A1FA /* DuoStockOrderSearch.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DuoStockOrderSearch.swift; sourceTree = "<group>"; };
+		041333BC93994F10A353BF84 /* DuoStockOrderForm.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DuoStockOrderForm.swift; sourceTree = "<group>"; };
+		C624C22185124B52B7527E3A /* DuoStockQuotePane.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DuoStockQuotePane.swift; sourceTree = "<group>"; };
+		8A84941249634AAA877F895F /* DuoStockOrderLayout.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DuoStockOrderLayout.swift; sourceTree = "<group>"; };
 		A1B2C3D4E5F6000000000032 /* StockOrderDemoViewModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StockOrderDemoViewModel.swift; sourceTree = "<group>"; };
 		A1B2C3D4E5F6000000000034 /* StockOrderDemoView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StockOrderDemoView.swift; sourceTree = "<group>"; };
 		A1B2C3D4E5F6000000000037 /* StockOrderConfirmationSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StockOrderConfirmationSheet.swift; sourceTree = "<group>"; };
@@ -530,6 +549,7 @@
 		A7B800002F99000000ABC001 /* MarketBreadthDistributionView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MarketBreadthDistributionView.swift; sourceTree = "<group>"; };
 		AA1700010000000000000001 /* TradeLayoutAdaptationUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TradeLayoutAdaptationUITests.swift; sourceTree = "<group>"; };
 		DU0F0000A0000000000000001 /* TradeAggregationDuoUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TradeAggregationDuoUITests.swift; sourceTree = "<group>"; };
+		874A69B04C7A4C439348052A /* DuoStockOrderUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DuoStockOrderUITests.swift; sourceTree = "<group>"; };
 		AA1700020000000000000001 /* SuperPreviewUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = SuperPreviewUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		AA17000C0000000000000001 /* StockOrderConfirmationSheetUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StockOrderConfirmationSheetUITests.swift; sourceTree = "<group>"; };
 		AA17000E0000000000000001 /* TodayOrdersPageUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TodayOrdersPageUITests.swift; sourceTree = "<group>"; };
@@ -796,6 +816,7 @@
 				A1B2C3D4E5F6000000000039 /* TodayOrdersPageView.swift */,
 				84F2001D2F7D000000ABC001 /* TradeAggregationDemoView.swift */,
 				DU0B0000A0000000000000001 /* TradeAggregationDuoView.swift */,
+				DEEB7031F7C14B5582018E5F /* DuoStockOrderView.swift */,
 				84B893E22CB92E4800EA5F84 /* StockScrollDemoView.swift */,
 				84F000022F76000000ABC001 /* WatchlistRedesignDemoView.swift */,
 				84F100002F77000000ABC001 /* TapticEngineDemoView.swift */,
@@ -921,6 +942,14 @@
 				D1A4C6E0F2174A3B9C8D0012 /* StockDetailNavbar.swift */,
 				A1B2C3D4E5F6000000000037 /* StockOrderConfirmationSheet.swift */,
 				A1B2C3D4E5F6000000000029 /* StockOrderTradeActionBar.swift */,
+				D1BE6863E357421EB3FC400C /* DuoStockPositionsPane.swift */,
+				767D7307AE7E4AA0B80E85F2 /* DuoStockOrdersPane.swift */,
+				642D21D5889C4DC28FFB60B4 /* DuoStockActivity.swift */,
+				A9A43E628EAE4D4AA0602DDE /* DuoStockOrderSheets.swift */,
+				ABB1895214A54416B0A6A1FA /* DuoStockOrderSearch.swift */,
+				041333BC93994F10A353BF84 /* DuoStockOrderForm.swift */,
+				C624C22185124B52B7527E3A /* DuoStockQuotePane.swift */,
+				8A84941249634AAA877F895F /* DuoStockOrderLayout.swift */,
 				A1B2C3D4E5F6000000000027 /* StockOrderOrdersAndPositions.swift */,
 				A1B2C3D4E5F6000000000025 /* StockOrderTodayOrder.swift */,
 				A1B2C3D4E5F6000000000022 /* StockOrderQuantityAvailability.swift */,
@@ -996,6 +1025,7 @@
 			children = (
 				AA1700010000000000000001 /* TradeLayoutAdaptationUITests.swift */,
 				DU0F0000A0000000000000001 /* TradeAggregationDuoUITests.swift */,
+				874A69B04C7A4C439348052A /* DuoStockOrderUITests.swift */,
 				AA17000C0000000000000001 /* StockOrderConfirmationSheetUITests.swift */,
 				AA17000E0000000000000001 /* TodayOrdersPageUITests.swift */,
 				AA1700100000000000000001 /* StockOrderAdvancedTradingUITests.swift */,
@@ -1278,6 +1308,7 @@
 			files = (
 				AA1700030000000000000001 /* TradeLayoutAdaptationUITests.swift in Sources */,
 				DU0F0001A0000000000000001 /* TradeAggregationDuoUITests.swift in Sources */,
+				3A378171AFBF417F85C5F669 /* DuoStockOrderUITests.swift in Sources */,
 				AA17000D0000000000000001 /* StockOrderConfirmationSheetUITests.swift in Sources */,
 				AA17000F0000000000000001 /* TodayOrdersPageUITests.swift in Sources */,
 				AA1700110000000000000001 /* StockOrderAdvancedTradingUITests.swift in Sources */,
@@ -1323,6 +1354,14 @@
 				A1B2C3D4E5F6000000000024 /* StockOrderTodayOrder.swift in Sources */,
 				A1B2C3D4E5F6000000000026 /* StockOrderOrdersAndPositions.swift in Sources */,
 				A1B2C3D4E5F6000000000028 /* StockOrderTradeActionBar.swift in Sources */,
+				2CF6A57A4D3C4FF6BEAFC58A /* DuoStockPositionsPane.swift in Sources */,
+				DAEB79D23018448C9871DFC7 /* DuoStockOrdersPane.swift in Sources */,
+				276AB1CD3D2549CCAC15ABAE /* DuoStockActivity.swift in Sources */,
+				40987F781C924011A0FA7E82 /* DuoStockOrderSheets.swift in Sources */,
+				487D4B29C61F4453B8C14738 /* DuoStockOrderSearch.swift in Sources */,
+				ED055E6D6FD147D9B90FFC1E /* DuoStockOrderForm.swift in Sources */,
+				FDF0D43287C74B4D94A20CF4 /* DuoStockQuotePane.swift in Sources */,
+				792840437FB34480A7EAF9EF /* DuoStockOrderLayout.swift in Sources */,
 				A1B2C3D4E5F6000000000033 /* StockOrderDemoViewModel.swift in Sources */,
 				A1B2C3D4E5F6000000000035 /* StockOrderDemoView.swift in Sources */,
 				A1B2C3D4E5F6000000000036 /* StockOrderConfirmationSheet.swift in Sources */,
@@ -1360,6 +1399,7 @@
 				84F300012F80000000ABC001 /* MainTabBar.swift in Sources */,
 				84F2001E2F7D000000ABC001 /* TradeAggregationDemoView.swift in Sources */,
 				DU0B0001A0000000000000001 /* TradeAggregationDuoView.swift in Sources */,
+				4908819FC80947A6AD0F1A39 /* DuoStockOrderView.swift in Sources */,
 				DU0B0001A0000000000000002 /* DuoLayout.swift in Sources */,
 				DU0B0001A0000000000000003 /* DuoMainTabBar.swift in Sources */,
 				DU0E0001A0000000000000001 /* DuoVerticalTabBarHost.swift in Sources */,

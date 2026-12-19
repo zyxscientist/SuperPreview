@@ -34,6 +34,7 @@ enum StockOrderTradeActionBarPlacement: Hashable {
 struct StockOrderTradeActionBar: View {
     let status: StockOrderTradeActionBarStatus
     let placement: StockOrderTradeActionBarPlacement
+    let singleSide: StockOrderConfirmationSide?
     let onUnlock: () -> Void
     let onBuy: () -> Void
     let onSell: () -> Void
@@ -43,12 +44,14 @@ struct StockOrderTradeActionBar: View {
     init(
         status: StockOrderTradeActionBarStatus = .unlocked,
         placement: StockOrderTradeActionBarPlacement = .bottom,
+        singleSide: StockOrderConfirmationSide? = nil,
         onUnlock: @escaping () -> Void = {},
         onBuy: @escaping () -> Void = {},
         onSell: @escaping () -> Void = {}
     ) {
         self.status = status
         self.placement = placement
+        self.singleSide = singleSide
         self.onUnlock = onUnlock
         self.onBuy = onBuy
         self.onSell = onSell
@@ -118,19 +121,22 @@ struct StockOrderTradeActionBar: View {
             )
         case .unlocked:
             HStack(spacing: buttonSpacing) {
-                tradeButton(
-                    title: language.text(.buy),
-                    color: Color("color-red"),
-                    action: onBuy,
-                    identifier: "buy"
-                )
-
-                tradeButton(
-                    title: language.text(.sell),
-                    color: Color("color-green"),
-                    action: onSell,
-                    identifier: "sell"
-                )
+                if singleSide != .sell {
+                    tradeButton(
+                        title: language.text(.buy),
+                        color: Color("color-red"),
+                        action: onBuy,
+                        identifier: "buy"
+                    )
+                }
+                if singleSide != .buy {
+                    tradeButton(
+                        title: language.text(.sell),
+                        color: Color("color-green"),
+                        action: onSell,
+                        identifier: "sell"
+                    )
+                }
             }
         }
     }

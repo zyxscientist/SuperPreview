@@ -25,6 +25,7 @@ struct StockOrderAmountField: View {
     let hasSymbol: Bool
 
     @Environment(\.demoLanguage) private var language
+    @Environment(\.isDuoStockOrderForm) private var isDuoForm
 
     init(
         price: String,
@@ -113,7 +114,7 @@ struct StockOrderAmountField: View {
             }
         }
         .frame(
-            width: StockOrderAmountFieldLayout.valueWidth,
+            width: isDuoForm ? nil : StockOrderAmountFieldLayout.valueWidth,
             alignment: .leading
         )
         .accessibilityIdentifier("stockOrder.amountField.value")
@@ -122,7 +123,7 @@ struct StockOrderAmountField: View {
     private var displayAmount: String {
         guard hasSymbol else { return "--" }
 
-        guard orderType != .market else {
+        guard !orderType.isMarketPrice else {
             return language.text(.atMarketPrice)
         }
 

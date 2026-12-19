@@ -24,6 +24,8 @@ enum StockOrderOrderType: String, CaseIterable, Hashable, Identifiable {
 
     var id: String { rawValue }
 
+    var isMarketPrice: Bool { self == .market || self == .auctionMarket }
+
     var titleKey: DemoCopyKey {
         switch self {
         case .limit:
@@ -139,6 +141,7 @@ struct StockOrderOrderTypeInput: View {
 
     let supportedOrderTypes: [StockOrderOrderTypeOption]
     let showsInfoButton: Bool
+    let presentsSelectionSheet: Bool
     let onSelectionRequested: () -> Void
     let onInfo: () -> Void
 
@@ -152,12 +155,14 @@ struct StockOrderOrderTypeInput: View {
         selection: Binding<StockOrderOrderType>,
         supportedOrderTypes: [StockOrderOrderTypeOption],
         showsInfoButton: Bool = false,
+        presentsSelectionSheet: Bool = true,
         onSelectionRequested: @escaping () -> Void = {},
         onInfo: @escaping () -> Void = {}
     ) {
         _selection = selection
         self.supportedOrderTypes = supportedOrderTypes
         self.showsInfoButton = showsInfoButton
+        self.presentsSelectionSheet = presentsSelectionSheet
         self.onSelectionRequested = onSelectionRequested
         self.onInfo = onInfo
     }
@@ -328,6 +333,7 @@ struct StockOrderOrderTypeInput: View {
 
     private func presentOrderTypeActionSheet() {
         onSelectionRequested()
+        guard presentsSelectionSheet else { return }
         updateOrderTypeActionSheetPresentation(true)
         isChevronPointingUp = true
     }

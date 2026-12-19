@@ -22,6 +22,8 @@ struct MainView: View {
     @State private var isShowingDuoTradeDebugPanel = false
     @State private var isToastDemoEnabled = false
     @State private var duoPosture: DuoPosture?
+    @State private var duoOrder: DuoOrderEntry?
+    @StateObject private var duoLedger = DuoStockLedger()
     private let isPreview = PreviewRuntime.isRunning || PreviewRuntime.isUITesting
     private let toastPresenter: ToastPresenter?
 
@@ -169,7 +171,12 @@ struct MainView: View {
                 )
             }
             tabLayer(.tab2) {
-                TradeAggregationDuoView(posture: posture)
+                TradeAggregationDuoView(
+                    posture: posture,
+                    onTrade: { duoOrder = .trade(nil) },
+                    onTodayOrders: { duoOrder = .orders },
+                    onStockOrder: { duoOrder = .trade(.init(holding: $0)) }
+                )
             }
             tabLayer(.tab3) {
                 MarketView(
@@ -199,6 +206,16 @@ struct MainView: View {
         }
         .environment(\.duoPosture, posture)
         .background(Color("color-base1").ignoresSafeArea())
+        .fullScreenCover(item: $duoOrder) { entry in
+            DuoStockOrderView(entry: entry, ledger: duoLedger)
+        }
+        #if DEBUG
+        .onAppear {
+            if ProcessInfo.processInfo.arguments.contains("-DuoStockOrder") {
+                duoOrder = .trade(nil)
+            }
+        }
+        #endif
     }
 
     private var toastDemoMessage: String? {

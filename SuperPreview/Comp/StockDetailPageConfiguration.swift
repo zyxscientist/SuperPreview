@@ -338,15 +338,18 @@ struct StockDetailPageConfiguration {
     let historyOrders: [StockDetailTransactionHistoryOrderData]?
 }
 
-fileprivate extension StockDetailPageConfiguration {
-    func replacingQuoteData(_ quoteData: StockDetailQuoteDataModel) -> StockDetailPageConfiguration {
+extension StockDetailPageConfiguration {
+    func replacingQuoteData(
+        _ quoteData: StockDetailQuoteDataModel,
+        relatedItems: [StockDetailRelatedInfoItem]? = nil
+    ) -> StockDetailPageConfiguration {
         StockDetailPageConfiguration(
             instrument: instrument,
             symbol: symbol,
             variant: variant,
             tabs: tabs,
             quoteData: quoteData,
-            relatedItems: relatedItems,
+            relatedItems: relatedItems ?? self.relatedItems,
             orderBookData: orderBookData,
             brokerOrderBookData: brokerOrderBookData,
             capitalDistributionData: capitalDistributionData,
@@ -390,12 +393,13 @@ enum StockDetailPageConfigurationFactory {
     static func make(
         for instrument: StockDetailInstrument,
         includesBelowChartComponents: Bool = true,
+        preservesOrderSession: Bool = false,
         now: Date = Date()
     ) -> StockDetailPageConfiguration {
-        let displayedInstrument = instrumentForCurrentUSMarketPhase(
-            instrument,
-            at: now
-        )
+        // Both panes of an order demo must show the same session snapshot.
+        let displayedInstrument = preservesOrderSession
+            ? instrument
+            : instrumentForCurrentUSMarketPhase(instrument, at: now)
         let variant = StockDetailPageVariant(instrument: displayedInstrument)
         let symbol = makeOrderSymbol(for: displayedInstrument)
         let quoteData = makeQuoteData(
@@ -411,7 +415,13 @@ enum StockDetailPageConfigurationFactory {
             tabs: variant.tabs,
             quoteData: quoteData,
             relatedItems: variant.showsRelatedInfo
-                ? relatedItems(for: displayedInstrument, variant: variant)
+                ? relatedItems(
+                    for: displayedInstrument,
+                    variant: variant,
+                    usDividend: preservesOrderSession
+                        ? StockDetailRelatedInfoPreviewData.usCashDividend
+                        : StockDetailRelatedInfoPreviewData.cashDividend
+                )
                 : [],
             orderBookData: includesBelowChartComponents && variant.showsOrderBook
                 ? orderBookData(for: displayedInstrument)
@@ -708,7 +718,8 @@ enum StockDetailPageConfigurationFactory {
 
     private static func relatedItems(
         for instrument: StockDetailInstrument,
-        variant: StockDetailPageVariant
+        variant: StockDetailPageVariant,
+        usDividend: StockDetailRelatedInfoItem
     ) -> [StockDetailRelatedInfoItem] {
         switch variant {
         case .hongKongStock:
@@ -728,7 +739,7 @@ enum StockDetailPageConfigurationFactory {
         case .usStock:
             return [
                 StockDetailRelatedInfoPreviewData.usFinancialReport,
-                StockDetailRelatedInfoPreviewData.cashDividend
+                usDividend
             ] + extendedHoursItems(for: instrument)
         case .usETF:
             return [StockDetailRelatedInfoPreviewData.usFinancialReport] + extendedHoursItems(for: instrument)

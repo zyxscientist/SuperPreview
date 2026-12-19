@@ -20,11 +20,14 @@ struct TodayOrdersPageView: View {
     let onBack: (() -> Void)?
     let navigationBackSwipePolicy: NavigationBackSwipePolicy?
     let bottomContentInset: CGFloat
+    let duoWidth: CGFloat?
+    let isSearching: Bool
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.demoLanguage) private var language
     @Environment(\.dismiss) private var dismiss
     @State private var expandedOrderID: StockOrderTodayOrderItem.ID?
+    @State private var statusFilter: StockOrderTodayOrderStatus?
 
     init(
         orders: [StockOrderTodayOrderItem],
@@ -35,7 +38,9 @@ struct TodayOrdersPageView: View {
         showsNavbar: Bool = true,
         onBack: (() -> Void)? = nil,
         navigationBackSwipePolicy: NavigationBackSwipePolicy? = .system,
-        bottomContentInset: CGFloat = 0
+        bottomContentInset: CGFloat = 0,
+        duoWidth: CGFloat? = nil,
+        isSearching: Bool = false
     ) {
         self.orders = orders
         self.onOrderAction = onOrderAction
@@ -43,9 +48,21 @@ struct TodayOrdersPageView: View {
         self.onBack = onBack
         self.navigationBackSwipePolicy = navigationBackSwipePolicy
         self.bottomContentInset = bottomContentInset
+        self.duoWidth = duoWidth
+        self.isSearching = isSearching
+    }
+
+    private var columns: StockOrderTableColumns {
+        duoWidth.map(StockOrderTableColumns.fitting) ?? .standard
+    }
+
+    private var visibleOrders: [StockOrderTodayOrderItem] {
+        guard let statusFilter else { return orders }
+        return orders.filter { $0.status == statusFilter }
     }
 
     var body: some View {
+        let displayed = visibleOrders
         VStack(spacing: 0) {
             if showsNavbar {
                 StockOrderNavbar(
@@ -59,21 +76,35 @@ struct TodayOrdersPageView: View {
             ScrollView(.vertical, showsIndicators: false) {
                 LazyVStack(spacing: 0, pinnedViews: [.sectionHeaders]) {
                     Section {
-                        if orders.isEmpty {
+                        if displayed.isEmpty {
                             emptyState
                         } else {
-                            ForEach(orders) { order in
+                            ForEach(displayed) { order in
                                 orderRow(order)
                             }
                         }
                     } header: {
-                        TodayOrdersPageTableHeader()
+                        StockOrderTableHeader(
+                            columns: columns,
+                            statuses: Set(orders.map(\.status)),
+                            filter: duoWidth == nil ? nil : $statusFilter
+                        )
+                        .frame(width: duoWidth ?? 402, height: 32)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .background(Color("color-base1"))
+                        .accessibilityIdentifier("todayOrders.header")
                     }
                     Color.clear
                         .frame(height: bottomContentInset)
                 }
             }
             .scrollBounceBehavior(.basedOnSize)
+            .onChange(of: displayed.map(\.id)) { _, ids in
+                if let expandedOrderID, !ids.contains(expandedOrderID) {
+                    self.expandedOrderID = nil
+                }
+            }
+            .modifier(DuoOrderScrollObserver())
             .accessibilityIdentifier("todayOrders.scroll")
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
@@ -104,7 +135,8 @@ struct TodayOrdersPageView: View {
             filledQuantity: order.filledQuantity,
             tag: order.tag,
             showsStatusIcon: order.showsStatusIcon,
-            actions: order.actions
+            actions: order.actions,
+            columns: columns
         ) { action in
             onOrderAction(order, action)
         }
@@ -113,14 +145,15 @@ struct TodayOrdersPageView: View {
     }
 
     private var emptyState: some View {
-        VStack(spacing: 12) {
-            Image("empty_portfolio")
+        let noResults = isSearching || statusFilter != nil
+        return VStack(spacing: 12) {
+            Image(noResults ? "stock_order_no_result" : "empty_portfolio")
                 .resizable()
                 .scaledToFit()
-                .frame(width: 64, height: 56)
+                .frame(width: noResults ? 130 : 64, height: noResults ? 80 : 56)
                 .accessibilityHidden(true)
 
-            Text(language.text(.noTodayOrders))
+            Text(language.text(noResults ? .noSearchResult : .noTodayOrders))
                 .modifier(CustomFontModifier(size: 14, font: .regular, lineHeight: 20))
                 .foregroundColor(Color("color-text-60"))
         }
@@ -152,58 +185,6 @@ private struct TodayOrdersNavigationBackSwipeModifier: ViewModifier {
         } else {
             content
         }
-    }
-}
-
-private struct TodayOrdersPageTableHeader: View {
-    @Environment(\.demoLanguage) private var language
-
-    var body: some View {
-        HStack(spacing: 0) {
-            HStack(spacing: 8) {
-                HStack(spacing: 4) {
-                    Text(language.text(.orderStatusHeader))
-                        .modifier(CustomFontModifier(size: 12, font: .regular, lineHeight: 16))
-                        .foregroundColor(Color("color-text-60"))
-                        .lineLimit(1)
-
-                    Image("stock_order_chevron_down")
-                        .scaledToFit()
-                        .frame(width: 8, height: 4)
-                        .accessibilityHidden(true)
-                }
-                .frame(width: 85, alignment: .leading)
-
-                Text(language.text(.symbolHeader))
-                    .modifier(CustomFontModifier(size: 12, font: .regular, lineHeight: 16))
-                    .foregroundColor(Color("color-text-60"))
-                    .lineLimit(1)
-                    .frame(width: 92, alignment: .leading)
-            }
-            .padding(.leading, 16)
-            .frame(width: 201, alignment: .leading)
-
-            HStack(spacing: 8) {
-                Text(language.text(.orderPriceHeader))
-                    .modifier(CustomFontModifier(size: 12, font: .regular, lineHeight: 16))
-                    .foregroundColor(Color("color-text-60"))
-                    .lineLimit(1)
-                    .frame(width: 90, alignment: .trailing)
-
-                Text(language.text(.quantityFilledHeader))
-                    .modifier(CustomFontModifier(size: 12, font: .regular, lineHeight: 16))
-                    .foregroundColor(Color("color-text-60"))
-                    .lineLimit(1)
-                    .frame(width: 87, alignment: .trailing)
-            }
-            .padding(.trailing, 16)
-            .frame(width: 201, alignment: .leading)
-        }
-        .frame(width: 402, height: 32, alignment: .center)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background(Color("color-base1"))
-        .accessibilityElement(children: .contain)
-        .accessibilityIdentifier("todayOrders.header")
     }
 }
 

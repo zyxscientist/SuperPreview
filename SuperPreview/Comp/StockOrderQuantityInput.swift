@@ -153,6 +153,7 @@ struct StockOrderQuantityInput: View {
 
     @Environment(\.demoLanguage) private var language
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.isDuoStockOrderForm) private var isDuoForm
     @FocusState private var isQuantityFieldFocused: Bool
     @State private var isQuickInputPresented: Bool
 
@@ -301,7 +302,7 @@ struct StockOrderQuantityInput: View {
             }
         }
         .frame(
-            width: StockOrderQuantityInputLayout.valueWidth,
+            width: isDuoForm ? nil : StockOrderQuantityInputLayout.valueWidth,
             height: StockOrderQuantityInputLayout.controlHeight,
             alignment: .trailing
         )
@@ -356,8 +357,10 @@ struct StockOrderQuantityInput: View {
                     .accessibilityIdentifier("stockOrder.quantityInput.field")
             }
             .frame(
-                width: textFieldWidth,
-                height: StockOrderQuantityInputLayout.controlHeight,
+                minWidth: 0,
+                maxWidth: .infinity,
+                minHeight: StockOrderQuantityInputLayout.controlHeight,
+                maxHeight: StockOrderQuantityInputLayout.controlHeight,
                 alignment: .leading
             )
             .padding(.leading, StockOrderQuantityInputLayout.textFieldLeadingInset)
@@ -370,10 +373,7 @@ struct StockOrderQuantityInput: View {
             )
             .padding(.trailing, StockOrderQuantityInputLayout.nudgeHorizontalInset)
         }
-        .frame(
-            width: quantityFieldWidth,
-            height: StockOrderQuantityInputLayout.controlHeight
-        )
+        .frame(height: StockOrderQuantityInputLayout.controlHeight)
         .background(Color("color-grayscale2"))
         .clipShape(
             RoundedRectangle(
@@ -394,8 +394,8 @@ struct StockOrderQuantityInput: View {
                 )
                 .fill(Color("color-grayscale2"))
                 .frame(
-                    width: StockOrderQuantityInputLayout.quickInputBackgroundSize,
-                    height: StockOrderQuantityInputLayout.quickInputBackgroundSize
+                    width: quickInputBackgroundSize,
+                    height: quickInputBackgroundSize
                 )
 
                 Image(
@@ -418,6 +418,7 @@ struct StockOrderQuantityInput: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(StockOrderNudgePressStyle(reduceMotion: reduceMotion))
+        .disabled(isDuoForm && !showsQuickInputValues)
         .accessibilityLabel(
             language.text(
                 isQuickInputPresented
@@ -439,16 +440,10 @@ struct StockOrderQuantityInput: View {
         !quickInputColumns.isEmpty
     }
 
-    private var quantityFieldWidth: CGFloat {
-        hasQuickInput
-            ? StockOrderQuantityInputLayout.fieldWidthWithQuickInput
-            : StockOrderQuantityInputLayout.valueWidth
-    }
-
-    private var textFieldWidth: CGFloat {
-        hasQuickInput
-            ? StockOrderQuantityInputLayout.textFieldWidthWithQuickInput
-            : StockOrderQuantityInputLayout.textFieldWidthWithoutQuickInput
+    private var quickInputBackgroundSize: CGFloat {
+        isDuoForm
+            ? StockOrderQuantityInputLayout.quickInputButtonSize
+            : StockOrderQuantityInputLayout.quickInputBackgroundSize
     }
 
     private var quickInputPanelHeight: CGFloat {
@@ -537,6 +532,7 @@ struct StockOrderQuantityInput: View {
     private func selectQuickInput(_ item: StockOrderQuantityQuickInputItem) {
         dismissActiveInput()
         quantity = item.inputValue
+        if isDuoForm { isQuickInputPresented = false }
         HapticManager.instance.impactHaptic(type: .medium)
         onQuickInput(item)
     }
@@ -573,7 +569,6 @@ private enum StockOrderQuantityInputLayout {
     static let labelWidth: CGFloat = 112
     static let valueWidth: CGFloat = 258
     static let controlHeight: CGFloat = 44
-    static let fieldWidthWithQuickInput: CGFloat = 208
     static let fieldCornerRadius: CGFloat = 10
     static let quickInputButtonSpacing: CGFloat = 6
     static let quickInputButtonSize: CGFloat = 44
@@ -584,8 +579,6 @@ private enum StockOrderQuantityInputLayout {
     static let nudgeGlyphSize: CGFloat = 30
     static let nudgeCornerRadius: CGFloat = 6
     static let textFieldLeadingInset: CGFloat = 12
-    static let textFieldWidthWithQuickInput: CGFloat = 120
-    static let textFieldWidthWithoutQuickInput: CGFloat = 170
 }
 
 private struct StockOrderQuantityQuickInputPanel: View {

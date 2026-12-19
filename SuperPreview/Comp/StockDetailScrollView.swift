@@ -14,7 +14,13 @@ import UIKit
 enum StockDetailPagePresentationMode: Equatable {
     case standard
     case advancedTrading
+    case duoOrder(hidesHeader: Bool)
     case scrollCard
+
+    var isDuoOrder: Bool {
+        if case .duoOrder = self { return true }
+        return false
+    }
 }
 
 private enum StockDetailScrollOrderTransitionPhase: Equatable {

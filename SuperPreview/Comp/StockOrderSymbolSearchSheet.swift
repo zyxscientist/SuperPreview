@@ -18,6 +18,12 @@ struct StockOrderSymbolSearchSheet: View {
     let onSelect: (StockOrderSymbol) -> Void
     let onClearHistory: () -> Void
     let onRetry: () -> Void
+    var duo: DuoPresentation? = nil
+
+    struct DuoPresentation {
+        let onClose: () -> Void
+        let rowName: (StockOrderSymbol) -> (text: String, size: CGFloat)
+    }
 
     @Environment(\.demoLanguage) private var language
     @Environment(\.dismiss) private var dismiss
@@ -28,6 +34,13 @@ struct StockOrderSymbolSearchSheet: View {
             StockOrderSearchSheetHandle()
             searchBox
             searchContent
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+                .background {
+                    if duo != nil {
+                        Color.clear.contentShape(Rectangle())
+                            .onTapGesture { searchFieldFocused = false }
+                    }
+                }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
         .background(Color("color-base1"))
@@ -46,7 +59,8 @@ struct StockOrderSymbolSearchSheet: View {
                 if query.isEmpty {
                     Text(language.text(.searchPlaceholder))
                         .modifier(CustomFontModifier(size: 18, font: .regular, lineHeight: 28))
-                        .foregroundColor(Color("color-text-60"))
+                        .foregroundColor(Color(duo == nil ? "color-text-60" : "color-text3"))
+                        .lineLimit(1)
                         .padding(.leading, 12)
                         .allowsHitTesting(false)
                 }
@@ -57,10 +71,13 @@ struct StockOrderSymbolSearchSheet: View {
                     .textInputAutocapitalization(.never)
                     .autocorrectionDisabled(true)
                     .focused($searchFieldFocused)
+                    .onSubmit { searchFieldFocused = false }
                     .padding(.leading, 12)
                     .frame(maxHeight: .infinity)
                     .accessibilityLabel(language.text(.searchPlaceholder))
-                    .accessibilityIdentifier("stockOrder.symbolSearchSheet.query")
+                    .accessibilityIdentifier(
+                        duo == nil ? "stockOrder.symbolSearchSheet.query" : "stockOrder.symbolSearchSheet.searchBox"
+                    )
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
 
@@ -76,6 +93,7 @@ struct StockOrderSymbolSearchSheet: View {
                             .resizable()
                             .scaledToFit()
                             .frame(width: 16, height: 16)
+                            .contentShape(Rectangle().inset(by: -12))
                     }
                     .buttonStyle(PlainButtonStyle())
                     .accessibilityLabel(language.text(.clear))
@@ -83,13 +101,19 @@ struct StockOrderSymbolSearchSheet: View {
                 }
 
                 Button {
-                    dismiss()
+                    if let duo {
+                        searchFieldFocused = false
+                        duo.onClose()
+                    } else {
+                        dismiss()
+                    }
                 } label: {
                     Text(language.text(.cancel))
                         .modifier(CustomFontModifier(size: 16, font: .bold, lineHeight: 24))
                         .foregroundColor(Color("color-textr"))
                         .padding(.horizontal, 12)
                         .padding(.vertical, 6)
+                        .frame(height: duo == nil ? nil : 32)
                         .background(Color("color-baser"))
                         .clipShape(RoundedRectangle(cornerRadius: 6, style: .continuous))
                 }
@@ -104,7 +128,7 @@ struct StockOrderSymbolSearchSheet: View {
         .frame(height: 44)
         .background(
             RoundedRectangle(cornerRadius: 10, style: .continuous)
-                .fill(Color("color-legacy-dialog"))
+                .fill(Color(duo == nil ? "color-legacy-dialog" : "color-dialog"))
                 .overlay {
                     // 内阴影
                     RoundedRectangle(cornerRadius: 10, style: .continuous)
@@ -118,7 +142,7 @@ struct StockOrderSymbolSearchSheet: View {
                 .stroke(Color("color-separator1"), lineWidth: 1)
         )
         .padding(.horizontal, 16)
-        .accessibilityIdentifier("stockOrder.symbolSearchSheet.searchBox")
+        .accessibilityIdentifier("stockOrder.symbolSearchSheet.searchBox", isEnabled: duo == nil)
     }
 
     @ViewBuilder
@@ -129,6 +153,7 @@ struct StockOrderSymbolSearchSheet: View {
             if recentSymbols.isEmpty {
                 Color.clear
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    .accessibilityIdentifier("stockOrder.symbolSearchSheet.noHistory")
             } else {
                 historyContent
             }
@@ -156,6 +181,7 @@ struct StockOrderSymbolSearchSheet: View {
                             .resizable()
                             .scaledToFit()
                             .frame(width: 16, height: 16)
+                            .contentShape(Rectangle().inset(by: -12))
                     }
                     .buttonStyle(PlainButtonStyle())
                     .accessibilityLabel(language.text(.clearSearchHistory))
@@ -190,11 +216,14 @@ struct StockOrderSymbolSearchSheet: View {
             Image("stock_order_no_result")
                 .resizable()
                 .scaledToFit()
-                .frame(width: 130, height: 80)
+                // The 80pt asset includes top whitespace. Duo uses a 47pt
+                // document glyph aligned to the bottom of the same slot.
+                .frame(height: duo == nil ? 80 : 65)
+                .frame(width: 130, height: 80, alignment: .bottom)
 
             Text(language.text(.noSearchResult))
                 .modifier(CustomFontModifier(size: 14, font: .regular, lineHeight: 20))
-                .foregroundColor(Color("color-text-60"))
+                .foregroundColor(Color(duo == nil ? "color-text-60" : "color-text2"))
         }
         .frame(maxWidth: .infinity)
         .padding(.top, 16)
@@ -230,7 +259,9 @@ struct StockOrderSymbolSearchSheet: View {
     }
 
     private func searchRow(_ symbol: StockOrderSymbol) -> some View {
-        Button {
+        let name = duo?.rowName(symbol) ?? (text: symbol.localizedName(for: language), size: 18)
+        return Button {
+            searchFieldFocused = false
             onSelect(symbol)
         } label: {
             HStack(spacing: 2) {
@@ -240,8 +271,8 @@ struct StockOrderSymbolSearchSheet: View {
                     .lineLimit(1)
                     .frame(width: 96, alignment: .leading)
 
-                Text(symbol.localizedName(for: language))
-                    .modifier(CustomFontModifier(size: 18, font: .regular, lineHeight: 28))
+                Text(name.text)
+                    .modifier(CustomFontModifier(size: name.size, font: .regular, lineHeight: 28))
                     .foregroundColor(Color("color-text1"))
                     .lineLimit(1)
                     .minimumScaleFactor(0.55)
@@ -255,7 +286,7 @@ struct StockOrderSymbolSearchSheet: View {
         .buttonStyle(PlainButtonStyle())
         .accessibilityLabel(
             language.actionAccessibilityLabel(
-                name: symbol.localizedName(for: language),
+                name: name.text,
                 action: symbol.id
             )
         )

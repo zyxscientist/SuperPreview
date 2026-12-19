@@ -130,8 +130,14 @@ final class StockOrderConfirmationSheetUITests: XCTestCase {
 
     private func enterStockOrder() {
         waitFor("mainTab.tab6").tap()
-        XCTAssertTrue(waitFor("compare.componentLibrary").exists)
-        waitFor("compare.stockOrder").tap()
+        let library = waitFor("compare.componentLibrary")
+        let orderEntry = waitFor("compare.stockOrder")
+        // The library row can exist behind the floating tab bar.
+        if !orderEntry.isHittable || orderEntry.frame.maxY >= waitFor("mainTab.tab6").frame.minY {
+            library.swipeUp(velocity: .slow)
+        }
+        XCTAssertTrue(orderEntry.isHittable)
+        orderEntry.tap()
         XCTAssertTrue(waitFor("stockOrder.demo").exists)
 
         waitFor("stockOrder.symbolInput.emptyField").tap()

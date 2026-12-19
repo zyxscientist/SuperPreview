@@ -266,6 +266,7 @@ struct StockDetailQuoteDataModel: Hashable {
 /// `StockDetailQuoteDetailsData`.
 struct StockDetailQuoteData: View {
     @Environment(\.marketColorReversed) private var marketColorReversed
+    @Environment(\.isDuoOrderQuote) private var isDuoOrderQuote
     let data: StockDetailQuoteDataModel
     @Binding var isExpanded: Bool
     let onBadgesTap: (() -> Void)?
@@ -345,7 +346,10 @@ struct StockDetailQuoteData: View {
                     }
                 }
                 .buttonStyle(PlainButtonStyle())
-                .frame(height: StockDetailQuoteDataLayout.timestampHeight)
+                .frame(
+                    height: StockDetailQuoteDataLayout.timestampHeight,
+                    alignment: isDuoOrderQuote ? .top : .center
+                )
                 .contentShape(Rectangle())
                 .accessibilityElement(children: .ignore)
                 .accessibilityLabel(language.text(.viewMarketBadgeDetails))
@@ -453,11 +457,12 @@ struct StockDetailQuoteData: View {
             }
             .frame(height: StockDetailQuoteDataLayout.priceLineHeight, alignment: .center)
 
-            HStack(spacing: StockDetailQuoteDataLayout.changeItemSpacing) {
+            HStack(spacing: isDuoOrderQuote ? 8 : StockDetailQuoteDataLayout.changeItemSpacing) {
                 Text(data.change)
                 Text(data.changePercent)
             }
             .modifier(CustomFontModifier(size: 16, font: .bold, lineHeight: 24))
+            .frame(height: isDuoOrderQuote ? 24 : nil)
             .foregroundColor(data.trend.color(reversed: marketColorReversed))
             .lineLimit(1)
             .minimumScaleFactor(0.7)
@@ -584,7 +589,7 @@ struct StockDetailQuoteData: View {
     private var timestampBackground: some View {
         switch data.timestamp.session {
         case .trading, .preMarketTrading, .afterHoursTrading:
-            StockDetailLiveQuoteBackground.color(for: colorScheme)
+            isDuoOrderQuote ? Color("color-blue2") : StockDetailLiveQuoteBackground.color(for: colorScheme)
         case .closed:
             Color("color-grayscale1")
         case .halted:

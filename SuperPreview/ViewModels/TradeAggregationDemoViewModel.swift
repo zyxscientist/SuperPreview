@@ -220,7 +220,9 @@ final class TradeAggregationDemoViewModel: ObservableObject {
                         holdingProfitLossRate: signedPercent(position.currentPrice / position.costPrice - 1),
                         holdingRatio: percent(marketValue / exchangeRate(for: position.currency) / totalMarketValueUSD),
                         todayTone: todayProfitLoss >= 0 ? .gain : .loss,
-                        holdingTone: holdingProfitLoss >= 0 ? .gain : .loss
+                        holdingTone: holdingProfitLoss >= 0 ? .gain : .loss,
+                        dailyChangePercent: position.previousClose > 0
+                            ? signedPercent(position.currentPrice / position.previousClose - 1) : nil
                     )
                 }
             )

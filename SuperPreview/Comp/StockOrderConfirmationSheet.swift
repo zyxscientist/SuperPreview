@@ -77,11 +77,11 @@ struct StockOrderConfirmationData {
 
 /// The content shown after tapping Buy or Sell.
 ///
-/// Presentation and interactive dismissal are owned by
-/// `InteractiveBottomCard`. This view stays focused on the order details and
-/// reports button actions to its presenter.
+/// The phone bottom card and the Duo sheet share the same order
+/// content, action buttons and single-submit guard.
 struct StockOrderConfirmationSheet: View {
     let data: StockOrderConfirmationData
+    let isDuo: Bool
     let onCancel: () -> Void
     let onConfirm: () -> Void
 
@@ -90,24 +90,35 @@ struct StockOrderConfirmationSheet: View {
 
     init(
         data: StockOrderConfirmationData,
+        isDuo: Bool = false,
         onCancel: @escaping () -> Void = {},
         onConfirm: @escaping () -> Void = {}
     ) {
         self.data = data
+        self.isDuo = isDuo
         self.onCancel = onCancel
         self.onConfirm = onConfirm
     }
 
     var body: some View {
         confirmationCard
-        .accessibilityElement(children: .contain)
-        .accessibilityIdentifier("stockOrder.confirmationSheet")
+            .accessibilityElement(children: .contain)
+            .accessibilityIdentifier("stockOrder.confirmationSheet")
     }
 
     private var confirmationCard: some View {
-        VStack(spacing: 0) {
-            sheetHandle
-            sheetContent
+        let radius = isDuo ? StockOrderConfirmationSheetLayout.duoCornerRadius
+                           : StockOrderConfirmationSheetLayout.cornerRadius
+        return VStack(spacing: 0) {
+            StockOrderSheetHandle()
+            if isDuo {
+                ScrollView {
+                    sheetContent
+                }
+                .scrollBounceBehavior(.basedOnSize)
+            } else {
+                sheetContent
+            }
             bottomButtonArea
         }
         .frame(maxWidth: .infinity)
@@ -115,10 +126,10 @@ struct StockOrderConfirmationSheet: View {
         .clipShape(
             UnevenRoundedRectangle(
                 cornerRadii: RectangleCornerRadii(
-                    topLeading: StockOrderConfirmationSheetLayout.cornerRadius,
+                    topLeading: radius,
                     bottomLeading: 0,
                     bottomTrailing: 0,
-                    topTrailing: StockOrderConfirmationSheetLayout.cornerRadius
+                    topTrailing: radius
                 ),
                 style: .continuous
             )
@@ -126,26 +137,6 @@ struct StockOrderConfirmationSheet: View {
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("stockOrder.confirmationSheet.card")
         .contentShape(Rectangle())
-    }
-
-    private var sheetHandle: some View {
-        VStack(spacing: 0) {
-            Capsule()
-                .fill(Color("color-grayscale3"))
-                .frame(
-                    width: StockOrderConfirmationSheetLayout.handleWidth,
-                    height: StockOrderConfirmationSheetLayout.handleHeight
-                )
-                .accessibilityHidden(true)
-        }
-        .padding(.top, StockOrderConfirmationSheetLayout.handleTopPadding)
-        .frame(
-            maxWidth: .infinity,
-            minHeight: StockOrderConfirmationSheetLayout.handleAreaHeight,
-            maxHeight: StockOrderConfirmationSheetLayout.handleAreaHeight,
-            alignment: .top
-        )
-        .accessibilityHidden(true)
     }
 
     private var sheetContent: some View {
@@ -181,14 +172,16 @@ struct StockOrderConfirmationSheet: View {
         VStack(alignment: .leading, spacing: StockOrderConfirmationSheetLayout.amountSpacing) {
             Text(language.text(.estimatedAmount))
                 .modifier(CustomFontModifier(size: 16, font: .regular, lineHeight: 24))
-                .foregroundColor(Color("color-text-60"))
+                .foregroundColor(Color(isDuo ? "color-text2" : "color-text-60"))
                 .lineLimit(1)
+                .frame(height: isDuo ? StockOrderConfirmationSheetLayout.duoAmountLabelHeight : nil)
 
             Text(data.estimatedAmount)
                 .modifier(CustomFontModifier(size: 30, font: .bold, lineHeight: 40))
                 .foregroundColor(Color("color-text1"))
                 .lineLimit(1)
                 .minimumScaleFactor(0.65)
+                .frame(height: isDuo ? StockOrderConfirmationSheetLayout.duoAmountValueHeight : nil)
                 .accessibilityIdentifier("stockOrder.confirmationSheet.estimatedAmount")
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -197,10 +190,10 @@ struct StockOrderConfirmationSheet: View {
     }
 
     private func detailRow(_ row: StockOrderConfirmationRow) -> some View {
-        HStack(spacing: 0) {
+        HStack(spacing: isDuo ? 8 : 0) {
             Text(row.label)
                 .modifier(CustomFontModifier(size: 16, font: .regular, lineHeight: 24))
-                .foregroundColor(Color("color-text-60"))
+                .foregroundColor(Color(isDuo ? "color-text2" : "color-text-60"))
                 .lineLimit(1)
                 .minimumScaleFactor(0.7)
                 .frame(
@@ -250,10 +243,12 @@ struct StockOrderConfirmationSheet: View {
                 )
             }
             .padding(.horizontal, StockOrderConfirmationSheetLayout.horizontalPadding)
-            .padding(.top, StockOrderConfirmationSheetLayout.buttonTopPadding)
+            .padding(.top, StockOrderConfirmationSheetLayout.buttonTopPadding
+                - (isDuo ? StockOrderConfirmationSheetLayout.separatorHeight : 0))
 
             Color.clear
-                .frame(height: StockOrderConfirmationSheetLayout.homeIndicatorAreaHeight)
+                .frame(height: isDuo ? StockOrderConfirmationSheetLayout.duoBottomPadding
+                                    : StockOrderConfirmationSheetLayout.homeIndicatorAreaHeight)
                 .accessibilityHidden(true)
         }
         .accessibilityElement(children: .contain)
@@ -295,7 +290,26 @@ struct StockOrderConfirmationSheet: View {
     }
 }
 
-private enum StockOrderConfirmationSheetLayout {
+struct StockOrderSheetHandle: View {
+    var body: some View {
+        Capsule()
+            .fill(Color("color-grayscale3"))
+            .frame(
+                width: StockOrderConfirmationSheetLayout.handleWidth,
+                height: StockOrderConfirmationSheetLayout.handleHeight
+            )
+            .padding(.top, StockOrderConfirmationSheetLayout.handleTopPadding)
+            .frame(
+                maxWidth: .infinity,
+                minHeight: StockOrderConfirmationSheetLayout.handleAreaHeight,
+                maxHeight: StockOrderConfirmationSheetLayout.handleAreaHeight,
+                alignment: .top
+            )
+            .accessibilityHidden(true)
+    }
+}
+
+enum StockOrderConfirmationSheetLayout {
     static let horizontalPadding: CGFloat = 16
     static let handleAreaHeight: CGFloat = 44
     static let handleTopPadding: CGFloat = 10
@@ -314,6 +328,18 @@ private enum StockOrderConfirmationSheetLayout {
     static let buttonSpacing: CGFloat = 12
     static let homeIndicatorAreaHeight: CGFloat = 34
     static let cornerRadius: CGFloat = 10
+
+    static let duoCornerRadius: CGFloat = 20
+    static let duoBottomPadding: CGFloat = 24
+    static let duoAmountLabelHeight: CGFloat = 24
+    static let duoAmountValueHeight: CGFloat = 40
+
+    static func duoHeight(rowCount: Int) -> CGFloat {
+        let amount = duoAmountLabelHeight + amountSpacing + duoAmountValueHeight + 2 * amountVerticalPadding
+        let details = contentSpacing + CGFloat(rowCount) * rowHeight + lastRowBottomPadding
+        let actions = buttonTopPadding + buttonHeight + duoBottomPadding
+        return handleAreaHeight + amount + details + actions
+    }
 }
 
 private struct StockOrderConfirmationSheetPreviewHarness: View {

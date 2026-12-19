@@ -36,10 +36,12 @@ struct StockOrderEffectPeriodInput: View {
     @Binding var selection: StockOrderEffectPeriod
 
     let showsInfoButton: Bool
+    let presentsSelectionSheet: Bool
     let onSelectionRequested: () -> Void
     let onInfo: () -> Void
 
     @Environment(\.demoLanguage) private var language
+    @Environment(\.isDuoStockOrderForm) private var isDuoForm
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var isActionSheetPresented = false
@@ -48,16 +50,40 @@ struct StockOrderEffectPeriodInput: View {
     init(
         selection: Binding<StockOrderEffectPeriod>,
         showsInfoButton: Bool = false,
+        presentsSelectionSheet: Bool = true,
         onSelectionRequested: @escaping () -> Void = {},
         onInfo: @escaping () -> Void = {}
     ) {
         _selection = selection
         self.showsInfoButton = showsInfoButton
+        self.presentsSelectionSheet = presentsSelectionSheet
         self.onSelectionRequested = onSelectionRequested
         self.onInfo = onInfo
     }
 
     var body: some View {
+        if presentsSelectionSheet {
+            input
+                .fullScreenCover(isPresented: $isActionSheetPresented) {
+                    StockOrderEffectPeriodActionSheet(
+                        selection: $selection,
+                        reduceMotion: reduceMotion,
+                        onWillDismiss: { isChevronPointingUp = false },
+                        onDismiss: dismissActionSheet
+                    )
+                    .environment(\.demoLanguage, language)
+                    .environment(\.colorScheme, colorScheme)
+                    .presentationBackground(.clear)
+                }
+                .transaction { transaction in
+                    transaction.disablesAnimations = true
+                }
+        } else {
+            input
+        }
+    }
+
+    private var input: some View {
         HStack(spacing: 0) {
             periodLabel
             selectableValue
@@ -70,20 +96,6 @@ struct StockOrderEffectPeriodInput: View {
             alignment: .leading
         )
         .background(Color("color-base1"))
-        .fullScreenCover(isPresented: $isActionSheetPresented) {
-            StockOrderEffectPeriodActionSheet(
-                selection: $selection,
-                reduceMotion: reduceMotion,
-                onWillDismiss: { isChevronPointingUp = false },
-                onDismiss: dismissActionSheet
-            )
-            .environment(\.demoLanguage, language)
-            .environment(\.colorScheme, colorScheme)
-            .presentationBackground(.clear)
-        }
-        .transaction { transaction in
-            transaction.disablesAnimations = true
-        }
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("stockOrder.effectPeriodInput")
     }
@@ -175,7 +187,7 @@ struct StockOrderEffectPeriodInput: View {
                 )
             }
             .frame(
-                width: StockOrderEffectPeriodInputLayout.valueWidth,
+                width: isDuoForm ? nil : StockOrderEffectPeriodInputLayout.valueWidth,
                 height: StockOrderEffectPeriodInputLayout.inputHeight,
                 alignment: .leading
             )
@@ -196,6 +208,7 @@ struct StockOrderEffectPeriodInput: View {
 
     private func presentActionSheet() {
         onSelectionRequested()
+        guard presentsSelectionSheet else { return }
         updateActionSheetPresentation(true)
         isChevronPointingUp = true
     }

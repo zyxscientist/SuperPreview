@@ -554,7 +554,7 @@ struct StockOrderDemoView: View {
                 currencyCode: viewModel.profile.currencyCode,
                 orderType: viewModel.orderType,
                 fractionDigits: viewModel.profile.isCrypto ? 2 : 2,
-                usesMargin: viewModel.profile.usesMargin && viewModel.orderType != .market,
+                usesMargin: viewModel.profile.usesMargin && !viewModel.isMarketOrder,
                 hasSymbol: viewModel.selection != nil
             )
             .simultaneousGesture(TapGesture().onEnded { dismissInput() })
@@ -653,10 +653,13 @@ struct StockOrderDemoView: View {
     }
 }
 
-private struct StockOrderDebugPanel: View {
+struct StockOrderDebugPanel: View {
     @Binding var language: DemoLanguage
     @Binding var isHighFrequencyTradingEnabled: Bool
     @Binding var highFrequencyTradingVersion: StockOrderAdvancedTradingVersion
+    var showsVersionPicker = true
+    var topInset: CGFloat = 24
+    var onClose: (() -> Void)?
 
     @Environment(\.dismiss) private var dismiss
     @Environment(\.demoLanguage) private var interfaceLanguage
@@ -672,7 +675,7 @@ private struct StockOrderDebugPanel: View {
                 Spacer()
 
                 Button(interfaceLanguage.text(.done)) {
-                    dismiss()
+                    if let onClose { onClose() } else { dismiss() }
                 }
                 .accessibilityIdentifier("stockOrder.debug.close")
             }
@@ -692,25 +695,27 @@ private struct StockOrderDebugPanel: View {
             )
             .accessibilityIdentifier("stockOrder.debug.highFrequencyTrading")
 
-            Picker(
-                interfaceLanguage.text(.highFrequencyTradingMode),
-                selection: $highFrequencyTradingVersion
-            ) {
-                ForEach(StockOrderAdvancedTradingVersion.allCases) { version in
-                    Text(version.rawValue)
-                        .tag(version)
-                        .accessibilityIdentifier(
-                            "stockOrder.debug.highFrequencyTrading.version.\(version.rawValue)"
-                        )
+            if showsVersionPicker {
+                Picker(
+                    interfaceLanguage.text(.highFrequencyTradingMode),
+                    selection: $highFrequencyTradingVersion
+                ) {
+                    ForEach(StockOrderAdvancedTradingVersion.allCases) { version in
+                        Text(version.rawValue)
+                            .tag(version)
+                            .accessibilityIdentifier(
+                                "stockOrder.debug.highFrequencyTrading.version.\(version.rawValue)"
+                            )
+                    }
                 }
+                .pickerStyle(.segmented)
+                .accessibilityIdentifier("stockOrder.debug.highFrequencyTrading.version")
             }
-            .pickerStyle(.segmented)
-            .accessibilityIdentifier("stockOrder.debug.highFrequencyTrading.version")
 
             Spacer()
         }
         .padding(.horizontal, 20)
-        .padding(.top, 24)
+        .padding(.top, topInset)
         .background(Color("color-base1").ignoresSafeArea())
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("stockOrder.debug.panel")

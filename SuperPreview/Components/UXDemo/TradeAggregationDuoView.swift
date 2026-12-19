@@ -9,6 +9,11 @@
 
 import SwiftUI
 
+extension EnvironmentValues {
+    /// The order screen supplies its own title and floating tab bar.
+    @Entry var isDuoOrderPositionsPane = false
+}
+
 enum TradeAggregationDuoLayout {
     /// Gap between the content column and the system pane-controls strip.
     static let paneControlsWidth = DuoPosture.paneControlsWidth
@@ -46,6 +51,9 @@ struct TradeAggregationDuoView: View {
     let posture: DuoPosture
     let onTrade: () -> Void
     let onTodayOrders: () -> Void
+    let onStockOrder: (StockHoldingItem) -> Void
+    let onStockQuote: (StockHoldingItem) -> Void
+    let onStockDetails: (StockHoldingItem) -> Void
     @StateObject private var viewModel = TradeAggregationDemoViewModel()
     @State private var selectedCategory: AssetCategory = .stocks
     @State private var isNumberHidden = false
@@ -57,15 +65,22 @@ struct TradeAggregationDuoView: View {
     private var persistedCardOrder = ""
     @EnvironmentObject private var demoAppearanceStore: DemoAppearanceStore
     @Environment(\.demoLanguage) private var language
+    @Environment(\.isDuoOrderPositionsPane) private var isOrderPositionsPane
 
     init(
         posture: DuoPosture,
         onTrade: @escaping () -> Void = {},
-        onTodayOrders: @escaping () -> Void = {}
+        onTodayOrders: @escaping () -> Void = {},
+        onStockOrder: @escaping (StockHoldingItem) -> Void = { _ in },
+        onStockQuote: @escaping (StockHoldingItem) -> Void = { _ in },
+        onStockDetails: @escaping (StockHoldingItem) -> Void = { _ in }
     ) {
         self.posture = posture
         self.onTrade = onTrade
         self.onTodayOrders = onTodayOrders
+        self.onStockOrder = onStockOrder
+        self.onStockQuote = onStockQuote
+        self.onStockDetails = onStockDetails
     }
 
     var body: some View {
@@ -78,8 +93,9 @@ struct TradeAggregationDuoView: View {
             }
         }
         .onAppear {
-            // Restore the card the user last selected.
-            if let restored = AssetCategory(rawValue: persistedSelectedCard) {
+            // The stock order pane starts on stocks, independently of the
+            // card last selected on the main trading screen.
+            if !isOrderPositionsPane, let restored = AssetCategory(rawValue: persistedSelectedCard) {
                 selectedCategory = restored
             }
         }
@@ -90,7 +106,9 @@ struct TradeAggregationDuoView: View {
     private var foldedContent: some View {
         GeometryReader { proxy in
             VStack(alignment: .leading, spacing: 0) {
-                titleBar { pageTitle }
+                if !isOrderPositionsPane {
+                    titleBar { pageTitle }
+                }
 
                 foldedColumn(width: proxy.size.width)
             }
@@ -98,13 +116,14 @@ struct TradeAggregationDuoView: View {
         }
         .background(Color("color-base1").ignoresSafeArea())
         .accessibilityElement(children: .contain)
-        .accessibilityIdentifier("trade.duo.folded")
+        .accessibilityIdentifier(isOrderPositionsPane ? "stockOrder.duo.positions.content" : "trade.duo.folded")
     }
 
     private func foldedColumn(width: CGFloat) -> some View {
         ScrollView(.vertical, showsIndicators: false) {
             VStack(alignment: .leading, spacing: 0) {
                 totalAsset
+                    .padding(.top, isOrderPositionsPane ? TradeAggregationDuoLayout.sectionSpacing : 0)
 
                 Color.clear.frame(height: TradeAggregationDuoLayout.sectionSpacing)
 
@@ -119,10 +138,10 @@ struct TradeAggregationDuoView: View {
 
                 subAssetCard(for: selectedCategory)
                     .padding(.horizontal, TradeAggregationDuoLayout.horizontalPadding)
-                    .padding(.top, TradeAggregationDuoLayout.sectionSpacing)
+                    .padding(.top, isOrderPositionsPane ? 0 : TradeAggregationDuoLayout.sectionSpacing)
 
                 quickMenu(for: selectedCategory)
-                    .frame(height: TradeAggregationDuoLayout.quickMenuHeight)
+                    .frame(height: isOrderPositionsPane ? nil : TradeAggregationDuoLayout.quickMenuHeight)
                     .padding(.top, 22)
 
                 holdingsTitle
@@ -131,10 +150,11 @@ struct TradeAggregationDuoView: View {
                 holdingList(for: selectedCategory, width: width)
                     .padding(.top, 22)
 
-                Color.clear.frame(height: 20)
+                Color.clear.frame(height: isOrderPositionsPane ? 96 : 20)
             }
         }
         .accessibilityElement(children: .contain)
+        .modifier(DuoOrderScrollObserver())
         .accessibilityIdentifier("trade.scroll")
     }
 
@@ -437,11 +457,22 @@ struct TradeAggregationDuoView: View {
     private func holdingList(for category: AssetCategory, width: CGFloat) -> some View {
         switch category {
         case .stocks:
+            let sections = viewModel.snapshot.stockSections
+            // The positions design opens the second row's quick actions.
+            // Use the current demo holding so all three actions target its symbol.
+            let openHolding = isOrderPositionsPane ? sections.first?.holdings.dropFirst().first : nil
             StockHoldingListGroup(
                 viewportWidth: width,
-                sections: viewModel.snapshot.stockSections,
-                isNumberHidden: isNumberHidden
+                sections: sections,
+                isNumberHidden: isNumberHidden,
+                initiallyExpandedHoldingID: openHolding?.id,
+                onQuote: onStockQuote,
+                onOrder: onStockOrder,
+                onDetails: onStockDetails
             )
+            // In the wider portrait pane, extra space belongs to the name
+            // column. Narrow panes retain the table's initial scroll position.
+            .defaultScrollAnchor(isOrderPositionsPane ? .topTrailing : nil, for: .alignment)
         case .funds:
             FundHoldingListGroup(
                 viewportWidth: width,

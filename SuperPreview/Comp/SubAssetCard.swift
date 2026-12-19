@@ -130,6 +130,7 @@ extension View {
 struct SubAssetCardHeader: View {
     @Environment(\.marketColorReversed) private var marketColorReversed
     @Environment(\.duoPosture) private var duoPosture
+    @Environment(\.isDuoOrderPositionsPane) private var isOrderPositionsPane
     let category: AssetCategory
     let currency: String
     let netAsset: String
@@ -144,7 +145,7 @@ struct SubAssetCardHeader: View {
         HStack(alignment: .top, spacing: 0) {
             VStack(alignment: .leading, spacing: 4) {
                 HStack(spacing: 8) {
-                    if duoPosture == .unfoldedLandscape {
+                    if duoPosture == .unfoldedLandscape && !isOrderPositionsPane {
                         Text(category.title(language: language))
                             .font(.custom("PlusJakartaSans-Bold", size: 14, relativeTo: .subheadline))
                             .foregroundColor(Color("color-text1"))
@@ -164,7 +165,7 @@ struct SubAssetCardHeader: View {
                     fractionFontSize: 18
                 )
                 .foregroundColor(Color("color-text1"))
-                .frame(height: 40)
+                .frame(height: amountHeight)
                 .lineLimit(1)
                 .minimumScaleFactor(0.8)
 
@@ -197,13 +198,18 @@ struct SubAssetCardHeader: View {
         .frame(maxWidth: .infinity, minHeight: headerHeight, maxHeight: headerHeight, alignment: .top)
     }
 
+    private var amountHeight: CGFloat {
+        isOrderPositionsPane ? 36 : 40
+    }
+
     private var headerHeight: CGFloat {
-        profitLossTitle != nil && profitLoss != nil ? 88 : 64
+        amountHeight + (profitLossTitle != nil && profitLoss != nil ? 48 : 24)
     }
 }
 
 private struct SubAssetCardExpansionIcon: View {
     let isExpanded: Bool
+    @Environment(\.isDuoOrderPositionsPane) private var isOrderPositionsPane
 
     var body: some View {
         Group {
@@ -218,9 +224,10 @@ private struct SubAssetCardExpansionIcon: View {
     }
 
     private var icon: some View {
-        Image("subasset_expand_chevron")
+        let size: CGFloat = isOrderPositionsPane ? 16 : 20
+        return Image("subasset_expand_chevron")
             .resizable()
-            .frame(width: 20, height: 20)
+            .frame(width: size, height: size)
             .rotationEffect(.degrees(isExpanded ? 180 : 0))
             .frame(width: 24, height: 24)
     }

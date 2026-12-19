@@ -43,6 +43,7 @@ struct StockOrderPriceInput: View {
 
     @Environment(\.demoLanguage) private var language
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.isDuoStockOrderForm) private var isDuoForm
     @FocusState private var isPriceFieldFocused: Bool
 
     init(
@@ -99,22 +100,6 @@ struct StockOrderPriceInput: View {
                 .accessibilityIdentifier("stockOrder.priceInput.deviationBubble")
             }
         }
-        .overlay(alignment: .topLeading) {
-            if isTargetMenuPresented {
-                StockOrderPriceTargetMenu(
-                    selection: $priceTarget,
-                    supportedTargets: supportedPriceTargets,
-                    onSelection: { _ in
-                        isTargetMenuPresented = false
-                    }
-                )
-                .offset(
-                    x: StockOrderPriceInputLayout.targetMenuLeadingOffset,
-                    y: StockOrderPriceInputLayout.targetMenuTopOffset
-                )
-                .zIndex(1)
-            }
-        }
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("stockOrder.priceInput")
         .zIndex(isTargetMenuPresented ? 1 : 0)
@@ -156,10 +141,24 @@ struct StockOrderPriceInput: View {
             }
         }
         .frame(
-            width: StockOrderPriceInputLayout.valueWidth,
+            width: isDuoForm ? nil : StockOrderPriceInputLayout.valueWidth,
             height: StockOrderPriceInputLayout.controlHeight,
             alignment: .trailing
         )
+        .overlay(alignment: .topTrailing) {
+            if isTargetMenuPresented {
+                StockOrderPriceTargetMenu(
+                    selection: $priceTarget,
+                    supportedTargets: supportedPriceTargets,
+                    onSelection: { _ in isTargetMenuPresented = false }
+                )
+                .fixedSize()
+                .offset(
+                    x: -StockOrderPriceInputLayout.targetMenuTrailingInset,
+                    y: StockOrderPriceInputLayout.targetMenuTopOffset
+                )
+            }
+        }
     }
 
     private var priceLabel: some View {
@@ -233,8 +232,10 @@ struct StockOrderPriceInput: View {
                     .accessibilityIdentifier("stockOrder.priceInput.field")
             }
             .frame(
-                width: textFieldWidth,
-                height: StockOrderPriceInputLayout.controlHeight,
+                minWidth: 0,
+                maxWidth: .infinity,
+                minHeight: StockOrderPriceInputLayout.controlHeight,
+                maxHeight: StockOrderPriceInputLayout.controlHeight,
                 alignment: .leading
             )
             .padding(.leading, StockOrderPriceInputLayout.textFieldLeadingInset)
@@ -247,10 +248,7 @@ struct StockOrderPriceInput: View {
             )
             .padding(.trailing, StockOrderPriceInputLayout.nudgeHorizontalInset)
         }
-        .frame(
-            width: priceFieldWidth,
-            height: StockOrderPriceInputLayout.controlHeight
-        )
+        .frame(height: StockOrderPriceInputLayout.controlHeight)
         .background(Color("color-grayscale2"))
         .clipShape(
             RoundedRectangle(
@@ -280,6 +278,7 @@ struct StockOrderPriceInput: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(StockOrderNudgePressStyle(reduceMotion: reduceMotion))
+        .disabled(isDuoForm && supportedPriceTargets.count < 2)
         .accessibilityLabel(language.text(.priceTracking))
         .accessibilityValue(language.text(priceTarget.menuTitleKey))
         .accessibilityIdentifier("stockOrder.priceInput.target")
@@ -302,18 +301,6 @@ struct StockOrderPriceInput: View {
 
     private var isTargetButtonActive: Bool {
         !priceTarget.isSpecifiedPrice
-    }
-
-    private var priceFieldWidth: CGFloat {
-        showsTargetButton
-            ? StockOrderPriceInputLayout.fieldWidthWithTargetButton
-            : StockOrderPriceInputLayout.valueWidth
-    }
-
-    private var textFieldWidth: CGFloat {
-        showsTargetButton
-            ? StockOrderPriceInputLayout.textFieldWidthWithTargetButton
-            : StockOrderPriceInputLayout.textFieldWidthWithoutTargetButton
     }
 
     private var priceDeviation: StockOrderPriceDeviation? {
@@ -445,12 +432,11 @@ private enum StockOrderPriceInputLayout {
     static let labelWidth: CGFloat = 112
     static let valueWidth: CGFloat = 258
     static let controlHeight: CGFloat = 44
-    static let fieldWidthWithTargetButton: CGFloat = 208
     static let fieldCornerRadius: CGFloat = 10
     static let targetButtonSpacing: CGFloat = 6
     static let targetButtonSize: CGFloat = 44
     static let targetButtonGlyphSize: CGFloat = 30
-    static let targetMenuLeadingOffset: CGFloat = 290
+    static let targetMenuTrailingInset: CGFloat = 8
     static let targetMenuTopOffset: CGFloat = 36
     static let deviationBubbleLeadingOffset: CGFloat = 178
     static let deviationBubbleTopOffset: CGFloat = -20
@@ -459,8 +445,6 @@ private enum StockOrderPriceInputLayout {
     static let nudgeGlyphSize: CGFloat = 30
     static let nudgeCornerRadius: CGFloat = 6
     static let textFieldLeadingInset: CGFloat = 12
-    static let textFieldWidthWithTargetButton: CGFloat = 120
-    static let textFieldWidthWithoutTargetButton: CGFloat = 170
 }
 
 private struct StockOrderPriceDeviation {

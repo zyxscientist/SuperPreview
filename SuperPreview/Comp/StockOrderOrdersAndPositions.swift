@@ -107,6 +107,7 @@ struct StockOrderOrdersAndPositions: View {
     @Binding var selectedTab: StockOrderOrdersAndPositionsTab
 
     let viewportWidth: CGFloat
+    let usesDuoLayout: Bool
     let todayOrders: [StockOrderTodayOrderItem]
     let holdingSections: [StockHoldingMarketSection]
     let virtualAssetHoldingSections: [VirtualAssetHoldingSection]
@@ -125,10 +126,12 @@ struct StockOrderOrdersAndPositions: View {
 
     @Environment(\.demoLanguage) private var language
     @State private var expandedOrderID: StockOrderTodayOrderItem.ID?
+    @State private var statusFilter: StockOrderTodayOrderStatus?
 
     init(
         selectedTab: Binding<StockOrderOrdersAndPositionsTab>,
         viewportWidth: CGFloat,
+        usesDuoLayout: Bool = false,
         todayOrders: [StockOrderTodayOrderItem] = [],
         holdingSections: [StockHoldingMarketSection] = [],
         virtualAssetHoldingSections: [VirtualAssetHoldingSection] = [],
@@ -151,6 +154,7 @@ struct StockOrderOrdersAndPositions: View {
         _selectedTab = selectedTab
         _productCategory = productCategory
         self.viewportWidth = viewportWidth
+        self.usesDuoLayout = usesDuoLayout
         self.todayOrders = todayOrders
         self.holdingSections = holdingSections
         self.virtualAssetHoldingSections = virtualAssetHoldingSections
@@ -183,8 +187,16 @@ struct StockOrderOrdersAndPositions: View {
         .accessibilityIdentifier("stockOrder.ordersAndPositions")
     }
 
+    private var columns: StockOrderTableColumns {
+        usesDuoLayout ? .fitting(viewportWidth) : .standard
+    }
+
+    private var tabLayout: StockOrderTabLayout {
+        usesDuoLayout ? .duo : .standard
+    }
+
     private var tabBar: some View {
-        HStack(spacing: StockOrderOrdersAndPositionsLayout.tabSpacing) {
+        HStack(spacing: tabLayout.spacing) {
             tabButton(.positions, count: holdingCount)
             tabButton(.todayOrders, count: todayOrders.count)
 
@@ -194,23 +206,31 @@ struct StockOrderOrdersAndPositions: View {
                 Button {
                     onHistoryOrders()
                 } label: {
-                    HStack(spacing: 2) {
+                    HStack(spacing: usesDuoLayout ? 0 : 2) {
                         Text(language.text(.historyOrders))
                             .modifier(CustomFontModifier(size: 14, font: .regular, lineHeight: 20))
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.7)
 
-                        Image(systemName: "chevron.right")
-                            .font(.system(size: 10, weight: .medium))
+                        if usesDuoLayout {
+                            Image("chevron_right_text30_sm")
+                                .renderingMode(.template)
+                                .frame(width: 16, height: 16)
+                        } else {
+                            Image(systemName: "chevron.right")
+                                .font(.system(size: 10, weight: .medium))
+                        }
                     }
                     .foregroundColor(Color("color-blue1"))
-                    .frame(height: StockOrderOrdersAndPositionsLayout.tabHeight)
+                    .frame(height: tabLayout.height)
                 }
                 .buttonStyle(PlainButtonStyle())
                 .accessibilityLabel(language.text(.historyOrders))
+                .accessibilityIdentifier("stockOrder.ordersAndPositions.history")
             }
         }
         .padding(.horizontal, StockOrderOrdersAndPositionsLayout.horizontalPadding)
-        .padding(.vertical, StockOrderOrdersAndPositionsLayout.tabVerticalPadding)
-        .frame(height: StockOrderOrdersAndPositionsLayout.tabBarHeight)
+        .padding(.vertical, tabLayout.verticalPadding)
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("stockOrder.ordersAndPositions.tabs")
     }
@@ -268,7 +288,7 @@ struct StockOrderOrdersAndPositions: View {
                 // regular stack so an animated section above does not cause a
                 // lazy list to re-measure and visibly jump.
                 VStack(spacing: 0) {
-                    ForEach(todayOrders) { item in
+                    ForEach(visibleOrders) { item in
                         StockOrderTodayOrder(
                             isActionGroupExpanded: orderExpansionBinding(for: item.id),
                             side: item.side,
@@ -280,12 +300,20 @@ struct StockOrderOrdersAndPositions: View {
                             filledQuantity: item.filledQuantity,
                             tag: item.tag,
                             showsStatusIcon: item.showsStatusIcon,
-                            actions: item.actions
+                            actions: item.actions,
+                            columns: columns
                         ) { action in
                             onOrderAction(item, action)
                         }
+                        .accessibilityIdentifier(
+                            usesDuoLayout ? "stockOrder.duo.order.\(item.id)" : "stockOrder.todayOrder"
+                        )
                     }
                 }
+            }
+            .onChange(of: todayOrders.map(\.status)) { _, _ in
+                statusFilter = nil
+                expandedOrderID = nil
             }
         case .empty:
             emptyState(message: language.text(.noTodayOrders))
@@ -294,75 +322,18 @@ struct StockOrderOrdersAndPositions: View {
         }
     }
 
+    private var visibleOrders: [StockOrderTodayOrderItem] {
+        guard let statusFilter else { return todayOrders }
+        return todayOrders.filter { $0.status == statusFilter }
+    }
+
     private var todayOrdersTableHeader: some View {
-        HStack(spacing: 0) {
-            HStack(spacing: StockOrderOrdersAndPositionsLayout.headerColumnSpacing) {
-                HStack(spacing: StockOrderOrdersAndPositionsLayout.headerStatusSpacing) {
-                    Text(language.text(.orderStatusHeader))
-                        .modifier(CustomFontModifier(size: 12, font: .regular, lineHeight: 16))
-                        .foregroundColor(Color("color-text-60"))
-                        .lineLimit(1)
-
-                    Image("stock_order_chevron_down")
-                        .scaledToFit()
-                        .frame(
-                            width: StockOrderOrdersAndPositionsLayout.headerSortIconWidth,
-                            height: StockOrderOrdersAndPositionsLayout.headerSortIconHeight
-                        )
-                        .accessibilityHidden(true)
-                }
-                .frame(
-                    width: StockOrderOrdersAndPositionsLayout.headerStatusWidth,
-                    alignment: .leading
-                )
-
-                Text(language.text(.symbolHeader))
-                    .modifier(CustomFontModifier(size: 12, font: .regular, lineHeight: 16))
-                    .foregroundColor(Color("color-text-60"))
-                    .lineLimit(1)
-                    .frame(
-                        width: StockOrderOrdersAndPositionsLayout.headerNameWidth,
-                        alignment: .leading
-                    )
-            }
-            .padding(.leading, StockOrderOrdersAndPositionsLayout.horizontalPadding)
-            .frame(
-                width: StockOrderOrdersAndPositionsLayout.headerLeftWidth,
-                alignment: .leading
-            )
-
-            HStack(spacing: StockOrderOrdersAndPositionsLayout.headerColumnSpacing) {
-                Text(language.text(.orderPriceHeader))
-                    .modifier(CustomFontModifier(size: 12, font: .regular, lineHeight: 16))
-                    .foregroundColor(Color("color-text-60"))
-                    .lineLimit(1)
-                    .frame(
-                        width: StockOrderOrdersAndPositionsLayout.headerPriceWidth,
-                        alignment: .trailing
-                    )
-
-                Text(language.text(.quantityFilledHeader))
-                    .modifier(CustomFontModifier(size: 12, font: .regular, lineHeight: 16))
-                    .foregroundColor(Color("color-text-60"))
-                    .lineLimit(1)
-                    .frame(
-                        width: StockOrderOrdersAndPositionsLayout.headerQuantityWidth,
-                        alignment: .trailing
-                    )
-            }
-            .padding(.trailing, StockOrderOrdersAndPositionsLayout.horizontalPadding)
-            .frame(
-                width: StockOrderOrdersAndPositionsLayout.headerRightWidth,
-                alignment: .leading
-            )
-        }
-        .frame(
-            width: viewportWidth,
-            height: StockOrderOrdersAndPositionsLayout.headerHeight,
-            alignment: .center
+        StockOrderTableHeader(
+            columns: columns,
+            statuses: Set(todayOrders.map(\.status)),
+            filter: usesDuoLayout ? $statusFilter : nil
         )
-        .background(Color("color-base1"))
-        .accessibilityElement(children: .contain)
+        .frame(width: viewportWidth)
         .accessibilityIdentifier("stockOrder.ordersAndPositions.todayOrdersHeader")
     }
 
@@ -376,6 +347,7 @@ struct StockOrderOrdersAndPositions: View {
         return Button {
             selectedTab = tab
             expandedOrderID = nil
+            statusFilter = nil
         } label: {
             Text("\(title)(\(count))")
                 .modifier(
@@ -387,14 +359,17 @@ struct StockOrderOrdersAndPositions: View {
                 )
                 .foregroundColor(isSelected ? Color("color-blue1") : Color("color-text-60"))
                 .lineLimit(1)
-                .padding(.horizontal, StockOrderOrdersAndPositionsLayout.tabHorizontalPadding)
-                .frame(height: StockOrderOrdersAndPositionsLayout.tabHeight)
-                .background(isSelected ? Color("color-blue1").opacity(0.08) : Color("color-grayscale2"))
+                .minimumScaleFactor(0.7)
+                .padding(.horizontal, tabLayout.horizontalPadding)
+                .frame(height: tabLayout.height)
+                .background(isSelected
+                    ? Color("color-blue1").opacity(usesDuoLayout ? 0.1 : 0.08)
+                    : Color(usesDuoLayout ? "color-grayscale1" : "color-grayscale2"))
                 .overlay {
-                    RoundedRectangle(cornerRadius: 4, style: .continuous)
+                    RoundedRectangle(cornerRadius: tabLayout.cornerRadius, style: .continuous)
                         .stroke(isSelected ? Color("color-blue1") : Color.clear, lineWidth: 2)
                 }
-                .clipShape(RoundedRectangle(cornerRadius: 4, style: .continuous))
+                .clipShape(RoundedRectangle(cornerRadius: tabLayout.cornerRadius, style: .continuous))
         }
         .buttonStyle(PlainButtonStyle())
         .accessibilityLabel(title)
@@ -493,24 +468,19 @@ struct StockOrderOrdersAndPositions: View {
     }
 }
 
+private struct StockOrderTabLayout {
+    let height: CGFloat
+    let verticalPadding: CGFloat
+    let horizontalPadding: CGFloat
+    let spacing: CGFloat
+    let cornerRadius: CGFloat
+
+    static let standard = Self(height: 28, verticalPadding: 12, horizontalPadding: 8, spacing: 4, cornerRadius: 4)
+    static let duo = Self(height: 32, verticalPadding: 8, horizontalPadding: 12, spacing: 12, cornerRadius: 6)
+}
+
 private enum StockOrderOrdersAndPositionsLayout {
     static let horizontalPadding: CGFloat = 16
-    static let tabBarHeight: CGFloat = 52
-    static let tabHeight: CGFloat = 28
-    static let tabVerticalPadding: CGFloat = 12
-    static let tabHorizontalPadding: CGFloat = 8
-    static let tabSpacing: CGFloat = 4
-    static let headerHeight: CGFloat = 32
-    static let headerLeftWidth: CGFloat = 201
-    static let headerRightWidth: CGFloat = 201
-    static let headerStatusWidth: CGFloat = 85
-    static let headerNameWidth: CGFloat = 92
-    static let headerPriceWidth: CGFloat = 90
-    static let headerQuantityWidth: CGFloat = 87
-    static let headerColumnSpacing: CGFloat = 8
-    static let headerStatusSpacing: CGFloat = 4
-    static let headerSortIconWidth: CGFloat = 8
-    static let headerSortIconHeight: CGFloat = 4
     static let emptyStateHeight: CGFloat = 180
     static let emptyStateImageWidth: CGFloat = 64
     static let emptyStateImageHeight: CGFloat = 56

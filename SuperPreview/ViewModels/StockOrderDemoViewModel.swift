@@ -322,7 +322,7 @@ final class StockOrderDemoViewModel: ObservableObject {
     }
 
     var isMarketOrder: Bool {
-        orderType == .market
+        orderType.isMarketPrice
     }
 
     func confirmationData(

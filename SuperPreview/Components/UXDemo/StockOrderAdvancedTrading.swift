@@ -144,11 +144,13 @@ enum StockOrderAdvancedTradingLayout {
 /// The selected capsule is deliberately custom because the design uses a
 /// dark filled segment inside a glass surface rather than the system Picker
 /// appearance. The control still exposes normal Button semantics to VoiceOver
-/// and keeps all four targets equal in width for rapid switching.
+/// and keeps all visible targets equal in width for rapid switching.
 struct StockOrderAdvancedTradingToolBar: View {
     @Binding var selection: StockOrderAdvancedTradingSection
     let version: StockOrderAdvancedTradingVersion
     let bottomSafeArea: CGFloat
+    let sections: [StockOrderAdvancedTradingSection]
+    let horizontalInset: CGFloat
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.demoLanguage) private var language
@@ -156,11 +158,15 @@ struct StockOrderAdvancedTradingToolBar: View {
     init(
         selection: Binding<StockOrderAdvancedTradingSection>,
         version: StockOrderAdvancedTradingVersion = .v0,
-        bottomSafeArea: CGFloat = StockTradingBottomLayout.homeIndicatorAreaHeight
+        bottomSafeArea: CGFloat = StockTradingBottomLayout.homeIndicatorAreaHeight,
+        sections: [StockOrderAdvancedTradingSection] = StockOrderAdvancedTradingSection.allCases,
+        horizontalInset: CGFloat = 16
     ) {
         _selection = selection
         self.version = version
         self.bottomSafeArea = bottomSafeArea
+        self.sections = sections.isEmpty ? StockOrderAdvancedTradingSection.allCases : sections
+        self.horizontalInset = horizontalInset
     }
 
     var body: some View {
@@ -190,7 +196,7 @@ struct StockOrderAdvancedTradingToolBar: View {
 
         return surface
             .frame(height: metrics.toolBarHeight)
-            .padding(.horizontal, 16)
+            .padding(.horizontal, horizontalInset)
             .frame(maxWidth: .infinity)
     }
 
@@ -219,7 +225,7 @@ struct StockOrderAdvancedTradingToolBar: View {
         )
 
         return HStack(spacing: 0) {
-            ForEach(StockOrderAdvancedTradingSection.allCases) { section in
+            ForEach(sections) { section in
                 Button {
                     guard selection != section else { return }
                     selection = section
@@ -259,8 +265,8 @@ struct StockOrderAdvancedTradingToolBar: View {
         .background {
             GeometryReader { geometry in
                 let segmentWidth = geometry.size.width
-                    / CGFloat(StockOrderAdvancedTradingSection.allCases.count)
-                let selectedIndex = StockOrderAdvancedTradingSection.allCases
+                    / CGFloat(sections.count)
+                let selectedIndex = sections
                     .firstIndex(of: selection) ?? 0
 
                 Capsule()

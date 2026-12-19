@@ -114,7 +114,6 @@ enum StockDetailNavbarPresentation: Hashable {
 /// derives it from its real scroll offset and threshold, so the title and quote
 /// move together without this component needing to own a `ScrollView`.
 struct StockDetailNavbar: View {
-    @Environment(\.marketColorReversed) private var marketColorReversed
     let symbol: String
     let name: String
     let quote: StockDetailNavbarQuote?
@@ -241,8 +240,12 @@ struct StockDetailNavbar: View {
                 .offset(y: StockDetailNavbarLayout.titleRestingOffset - titleLift)
 
             if let quote {
-                quoteRow(quote)
-                    .frame(height: StockDetailNavbarLayout.quoteHeight, alignment: .leading)
+                StockDetailNavbarQuoteLine(quote: quote)
+                    .frame(
+                        width: StockDetailNavbarLayout.titleWidth,
+                        height: StockDetailNavbarLayout.quoteHeight,
+                        alignment: .leading
+                    )
                     .offset(y: StockDetailNavbarLayout.quoteRestingOffset - quoteLift)
                     .opacity(revealProgress)
                     .accessibilityHidden(revealProgress < 0.5)
@@ -271,41 +274,6 @@ struct StockDetailNavbar: View {
         .frame(
             width: StockDetailNavbarLayout.titleWidth,
             height: StockDetailNavbarLayout.titleHeight,
-            alignment: .leading
-        )
-    }
-
-    private func quoteRow(_ quote: StockDetailNavbarQuote) -> some View {
-        HStack(spacing: StockDetailNavbarLayout.quoteGroupSpacing) {
-            Text(quote.localizedSessionTitle(for: language))
-                .foregroundColor(Color("color-text1"))
-
-            HStack(spacing: StockDetailNavbarLayout.quoteValueSpacing) {
-                Text(quote.price)
-
-                if let glyphAssetName = quote.trend.glyphAssetName(reversed: marketColorReversed) {
-                    Image(glyphAssetName)
-                        .renderingMode(marketColorReversed ? .template : .original)
-                        .resizable()
-                        .scaledToFit()
-                        .frame(
-                            width: StockDetailNavbarLayout.quoteTrendIconSize,
-                            height: StockDetailNavbarLayout.quoteTrendIconSize
-                        )
-                        .accessibilityHidden(true)
-                }
-
-                Text(quote.change)
-                Text(quote.changePercent)
-            }
-            .foregroundColor(quote.trend.color(reversed: marketColorReversed))
-        }
-        .modifier(CustomFontModifier(size: 12, font: .regular, lineHeight: 16))
-        .lineLimit(1)
-        .minimumScaleFactor(0.7)
-        .frame(
-            width: StockDetailNavbarLayout.titleWidth,
-            height: StockDetailNavbarLayout.quoteHeight,
             alignment: .leading
         )
     }
@@ -394,6 +362,44 @@ struct StockDetailNavbar: View {
 
     private var displayName: String {
         language.watchlistName(symbol: symbol, fallback: name)
+    }
+}
+
+/// The always-visible Duo header and the scrolling detail title share the
+/// same status, price, direction and price-change treatment.
+struct StockDetailNavbarQuoteLine: View {
+    let quote: StockDetailNavbarQuote
+    @Environment(\.demoLanguage) private var language
+    @Environment(\.marketColorReversed) private var marketColorReversed
+
+    var body: some View {
+        HStack(spacing: StockDetailNavbarLayout.quoteGroupSpacing) {
+            Text(quote.localizedSessionTitle(for: language))
+                .foregroundColor(Color("color-text1"))
+
+            HStack(spacing: StockDetailNavbarLayout.quoteValueSpacing) {
+                Text(quote.price)
+
+                if let glyphAssetName = quote.trend.glyphAssetName(reversed: marketColorReversed) {
+                    Image(glyphAssetName)
+                        .renderingMode(marketColorReversed ? .template : .original)
+                        .resizable()
+                        .scaledToFit()
+                        .frame(
+                            width: StockDetailNavbarLayout.quoteTrendIconSize,
+                            height: StockDetailNavbarLayout.quoteTrendIconSize
+                        )
+                        .accessibilityHidden(true)
+                }
+
+                Text(quote.change)
+                Text(quote.changePercent)
+            }
+            .foregroundColor(quote.trend.color(reversed: marketColorReversed))
+        }
+        .modifier(CustomFontModifier(size: 12, font: .regular, lineHeight: 16))
+        .lineLimit(1)
+        .minimumScaleFactor(0.7)
     }
 }
 

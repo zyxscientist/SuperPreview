@@ -90,19 +90,35 @@ private struct InteractiveBottomCardItemModifier<Item, Destination: View>: ViewM
     let destination: (Item) -> Destination
 
     func body(content: Content) -> some View {
-        content
-            .presentation(
-                item,
-                transition: InteractiveBottomCardTransition(configuration: configuration).presentationTransition
-            ) { item in
-                destination(item.wrappedValue)
-            }
-            .modifier(
-                OptionalAnimationModifier(
-                    animation: presentationAnimation,
-                    value: item.wrappedValue != nil
+        let transition = InteractiveBottomCardTransition(configuration: configuration).presentationTransition
+        Group {
+            if #available(iOS 27.0, *) {
+                // The item bridge can lose SwiftUI's gesture container on
+                // iOS 27. Host the confirmation snapshot directly so the first
+                // button tap reaches its action, keeping our card transition.
+                let isPresented = Binding(
+                    get: { item.wrappedValue != nil },
+                    set: { if !$0 { item.wrappedValue = nil } }
                 )
+                content.presentation(transition: transition, isPresented: isPresented) {
+                    let host = PresentationHostingController(content: item.wrappedValue.map(destination))
+                    host.view.clipsToBounds = false
+                    host.tracksContentSize = true
+                    host.disableSafeArea = true
+                    return host
+                }
+            } else {
+                content.presentation(item, transition: transition) { item in
+                    destination(item.wrappedValue)
+                }
+            }
+        }
+        .modifier(
+            OptionalAnimationModifier(
+                animation: presentationAnimation,
+                value: item.wrappedValue != nil
             )
+        )
     }
 
     private var presentationAnimation: Animation? {

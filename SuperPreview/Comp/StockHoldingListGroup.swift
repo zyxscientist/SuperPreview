@@ -70,6 +70,7 @@ struct StockHoldingItem: Identifiable {
     let holdingRatio: String
     let todayTone: StockHoldingValueTone
     let holdingTone: StockHoldingValueTone
+    var dailyChangePercent: String? = nil
 }
 
 struct StockHoldingMarketSection: Identifiable {

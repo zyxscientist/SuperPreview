@@ -344,6 +344,7 @@ struct StockDetailRelatedInfoInteractionState: Hashable {
 /// frame so it can be dropped into the future detail page unchanged.
 struct StockDetailRelatedInfo: View {
     @Environment(\.marketColorReversed) private var marketColorReversed
+    @Environment(\.isDuoOrderQuote) private var isDuoOrderQuote
     let items: [StockDetailRelatedInfoItem]
     @Binding var interactionState: StockDetailRelatedInfoInteractionState
     let onInteraction: (() -> Void)?
@@ -393,7 +394,7 @@ struct StockDetailRelatedInfo: View {
 
     private func rowBackground(for item: StockDetailRelatedInfoItem) -> Color {
         if case let .extendedHours(hours) = item.content, hours.state == .trading {
-            return StockDetailLiveQuoteBackground.color(for: colorScheme)
+            return isDuoOrderQuote ? Color("color-blue2") : StockDetailLiveQuoteBackground.color(for: colorScheme)
         }
 
         return Color("color-grayscale1")
@@ -1005,48 +1006,64 @@ enum StockDetailRelatedInfoPreviewData {
         )
     }
 
-    static let cashDividend = StockDetailRelatedInfoItem(
-        id: "cash-dividend",
-        content: .cashDividend(
-            StockDetailRelatedInfoCashDividend(
-                summary: "除权除息日:2026/06/13  每股派息HKD3.40001 超过截断",
-                details: [
-                    .init(
-                        label: "除权除息日",
-                        value: "2026/05/29",
-                        localizedLabel: .related(
-                            "除权除息日",
-                            traditionalChinese: "除權除息日",
-                            english: "Ex-Date"
-                        )
-                    ),
-                    .init(
-                        label: "股权登记日",
-                        value: "2026/05/28",
-                        localizedLabel: .related(
-                            "股权登记日",
-                            traditionalChinese: "股權登記日",
-                            english: "Record date"
-                        )
-                    ),
-                    .init(
-                        label: "派息日",
-                        value: "2026/06/13",
-                        localizedLabel: .related(
-                            "派息日",
-                            traditionalChinese: "派息日",
-                            english: "Payment date"
-                        )
-                    )
-                ],
-                localizedSummary: .related(
-                    "除权除息日:2026/06/13  每股派息HKD3.40001 超过截断",
-                    traditionalChinese: "除權除息日:2026/06/13  每股派息HKD3.40001 超過截斷",
-                    english: "Ex-Date: 2026/06/13  Dividend per share HKD 3.40001 exceeds truncation"
+    private static let dividendDetails: [StockDetailRelatedInfoMetric] = [
+        .init(
+            label: "除权除息日",
+            value: "2026/05/29",
+            localizedLabel: .related(
+                "除权除息日",
+                traditionalChinese: "除權除息日",
+                english: "Ex-Date"
+            )
+        ),
+        .init(
+            label: "股权登记日",
+            value: "2026/05/28",
+            localizedLabel: .related(
+                "股权登记日",
+                traditionalChinese: "股權登記日",
+                english: "Record date"
+            )
+        ),
+        .init(
+            label: "派息日",
+            value: "2026/06/13",
+            localizedLabel: .related(
+                "派息日",
+                traditionalChinese: "派息日",
+                english: "Payment date"
+            )
+        )
+    ]
+
+    static let cashDividend = dividend(
+        simplified: "除权除息日:2026/06/13  每股派息HKD3.40001 超过截断",
+        traditional: "除權除息日:2026/06/13  每股派息HKD3.40001 超過截斷",
+        english: "Ex-Date: 2026/06/13  Dividend per share HKD 3.40001 exceeds truncation"
+    )
+
+    static let usCashDividend = dividend(
+        simplified: "除权除息日:2026/06/13  每股派息3.40001 USD 超过截断",
+        traditional: "除權除息日:2026/06/13  每股派息3.40001 USD 超過截斷",
+        english: "Ex-Date: 2026/06/13  Dividend per share USD 3.40001"
+    )
+
+    private static func dividend(
+        simplified: String,
+        traditional: String,
+        english: String
+    ) -> StockDetailRelatedInfoItem {
+        StockDetailRelatedInfoItem(
+            id: "cash-dividend",
+            content: .cashDividend(
+                StockDetailRelatedInfoCashDividend(
+                    summary: simplified,
+                    details: dividendDetails,
+                    localizedSummary: .related(simplified, traditionalChinese: traditional, english: english)
                 )
             )
         )
-    )
+    }
 
     static let cas = StockDetailRelatedInfoItem(
         id: "cas",

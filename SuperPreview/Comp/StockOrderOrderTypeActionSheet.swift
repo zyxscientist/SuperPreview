@@ -41,10 +41,13 @@ struct StockOrderOrderTypeActionSheet: View {
             ZStack {
                 dismissalMask
 
-                VStack(spacing: StockOrderOrderTypeActionSheetLayout.sectionSpacing) {
-                    optionsCard
-                    cancelButton
-                }
+                StockOrderOrderTypeCards(
+                    supportedOrderTypes: supportedOrderTypes,
+                    titleHeight: StockOrderOrderTypeActionSheetLayout.titleHeight,
+                    titleColor: Color("color-text-60"),
+                    select: select,
+                    dismiss: dismiss
+                )
                 .padding(
                     .horizontal,
                     StockOrderOrderTypeActionSheetLayout.horizontalPadding
@@ -102,6 +105,72 @@ struct StockOrderOrderTypeActionSheet: View {
         .accessibilityIdentifier("stockOrder.orderTypeActionSheet.mask")
     }
 
+    private func present() {
+        guard !isDismissing else { return }
+
+        if reduceMotion {
+            isMaskVisible = true
+            isCardsVisible = true
+            return
+        }
+
+        DispatchQueue.main.async {
+            guard !isDismissing else { return }
+
+            isMaskVisible = true
+            isCardsVisible = true
+        }
+    }
+
+    private func select(_ option: StockOrderOrderTypeOption) {
+        guard !isDismissing else { return }
+
+        selection = option.orderType
+        dismiss()
+    }
+
+    private func dismiss() {
+        guard !isDismissing else { return }
+
+        isDismissing = true
+        onWillDismiss()
+
+        if reduceMotion {
+            isMaskVisible = false
+            isCardsVisible = false
+            onDismiss()
+            return
+        }
+
+        isMaskVisible = false
+        isCardsVisible = false
+
+        DispatchQueue.main.asyncAfter(
+            deadline: .now()
+                + StockOrderOrderTypeActionSheetLayout.cardTransitionDuration
+        ) {
+            onDismiss()
+        }
+    }
+}
+
+/// The same option and cancel cards appear in the phone overlay and the Duo sheet.
+struct StockOrderOrderTypeCards: View {
+    let supportedOrderTypes: [StockOrderOrderTypeOption]
+    let titleHeight: CGFloat
+    let titleColor: Color
+    let select: (StockOrderOrderTypeOption) -> Void
+    let dismiss: () -> Void
+
+    @Environment(\.demoLanguage) private var language
+
+    var body: some View {
+        VStack(spacing: StockOrderOrderTypeActionSheetLayout.sectionSpacing) {
+            optionsCard
+            cancelButton
+        }
+    }
+
     private var optionsCard: some View {
         VStack(spacing: 0) {
             Text(language.text(.chooseOrderType))
@@ -112,14 +181,14 @@ struct StockOrderOrderTypeActionSheet: View {
                         lineHeight: 16
                     )
                 )
-                .foregroundColor(Color("color-text-60"))
+                .foregroundColor(titleColor)
                 .multilineTextAlignment(.center)
                 .lineLimit(1)
                 .minimumScaleFactor(0.75)
                 .frame(
                     maxWidth: .infinity,
-                    minHeight: StockOrderOrderTypeActionSheetLayout.titleHeight,
-                    maxHeight: StockOrderOrderTypeActionSheetLayout.titleHeight
+                    minHeight: titleHeight,
+                    maxHeight: titleHeight
                 )
                 .overlay(alignment: .bottom) {
                     separator
@@ -211,54 +280,6 @@ struct StockOrderOrderTypeActionSheet: View {
         .accessibilityIdentifier(
             "stockOrder.orderTypeActionSheet.option.\(option.orderType.rawValue)"
         )
-    }
-
-    private func present() {
-        guard !isDismissing else { return }
-
-        if reduceMotion {
-            isMaskVisible = true
-            isCardsVisible = true
-            return
-        }
-
-        DispatchQueue.main.async {
-            guard !isDismissing else { return }
-
-            isMaskVisible = true
-            isCardsVisible = true
-        }
-    }
-
-    private func select(_ option: StockOrderOrderTypeOption) {
-        guard !isDismissing else { return }
-
-        selection = option.orderType
-        dismiss()
-    }
-
-    private func dismiss() {
-        guard !isDismissing else { return }
-
-        isDismissing = true
-        onWillDismiss()
-
-        if reduceMotion {
-            isMaskVisible = false
-            isCardsVisible = false
-            onDismiss()
-            return
-        }
-
-        isMaskVisible = false
-        isCardsVisible = false
-
-        DispatchQueue.main.asyncAfter(
-            deadline: .now()
-                + StockOrderOrderTypeActionSheetLayout.cardTransitionDuration
-        ) {
-            onDismiss()
-        }
     }
 }
 

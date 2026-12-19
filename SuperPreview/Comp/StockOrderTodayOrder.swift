@@ -117,10 +117,101 @@ struct StockOrderTodayOrderItem: Identifiable {
     }
 }
 
+/// The header and rows share the same column boundaries. Existing fixed-width
+/// tables keep their original metrics. Duo splits each half into equal columns.
+struct StockOrderTableColumns {
+    let status: CGFloat
+    let name: CGFloat
+    let price: CGFloat
+    let quantity: CGFloat
+
+    static let standard = Self(status: 85, name: 92, price: 90, quantity: 87)
+
+    static func fitting(_ width: CGFloat) -> Self {
+        let available = width / 2 - StockOrderTodayOrderLayout.horizontalPadding
+            - StockOrderTodayOrderLayout.majorColumnSpacing
+        let column = max(0, available / 2)
+        return Self(status: column, name: column, price: column, quantity: column)
+    }
+}
+
+/// Both the ticket and the standalone list use this header. Legacy screens
+/// omit the filter binding and keep their original static column labels.
+struct StockOrderTableHeader: View {
+    let columns: StockOrderTableColumns
+    let statuses: Set<StockOrderTodayOrderStatus>
+    let filter: Binding<StockOrderTodayOrderStatus?>?
+
+    @Environment(\.demoLanguage) private var language
+
+    var body: some View {
+        HStack(spacing: 0) {
+            HStack(spacing: StockOrderTodayOrderLayout.majorColumnSpacing) {
+                statusControl
+                    .frame(width: columns.status, alignment: .leading)
+                Text(language.text(.symbolHeader))
+                    .frame(width: columns.name, alignment: .leading)
+            }
+            .padding(.leading, StockOrderTodayOrderLayout.horizontalPadding)
+
+            HStack(spacing: StockOrderTodayOrderLayout.majorColumnSpacing) {
+                Text(language.text(.orderPriceHeader))
+                    .frame(width: columns.price, alignment: .trailing)
+                Text(language.text(.quantityFilledHeader))
+                    .frame(width: columns.quantity, alignment: .trailing)
+            }
+            .padding(.trailing, StockOrderTodayOrderLayout.horizontalPadding)
+        }
+        .modifier(CustomFontModifier(size: 12, font: .regular, lineHeight: 16))
+        .foregroundStyle(Color(filter == nil ? "color-text-60" : "color-text2"))
+        .lineLimit(1)
+        .minimumScaleFactor(0.7)
+        .frame(height: 32)
+        .background(Color("color-base1"))
+        .accessibilityElement(children: .contain)
+    }
+
+    @ViewBuilder
+    private var statusControl: some View {
+        if let filter {
+            Menu {
+                Picker(language.text(.orderStatusHeader), selection: filter) {
+                    Text(language.text(.all)).tag(StockOrderTodayOrderStatus?.none)
+                    ForEach(StockOrderTodayOrderStatus.allCases, id: \.self) { status in
+                        if statuses.contains(status) || filter.wrappedValue == status {
+                            Text(language.text(status.titleKey)).tag(Optional(status))
+                        }
+                    }
+                }
+            } label: {
+                statusLabel
+                    .frame(maxWidth: .infinity, minHeight: 32, alignment: .leading)
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityIdentifier("stockOrder.duo.statusFilter")
+        } else {
+            statusLabel
+        }
+    }
+
+    private var statusLabel: some View {
+        HStack(spacing: 4) {
+            if let status = filter?.wrappedValue {
+                Text(language.text(status.titleKey))
+                    .foregroundStyle(Color("color-blue1"))
+            } else {
+                Text(language.text(.orderStatusHeader))
+            }
+            Image("stock_order_chevron_down")
+                .scaledToFit()
+                .frame(width: 8, height: 4)
+                .accessibilityHidden(true)
+        }
+    }
+}
+
 /// A single row in the stock-order page's Today Orders section.
-///
-/// The parent provides all formatted market data. This demo currently exposes
-/// every action for every status; action availability will be refined later.
 struct StockOrderTodayOrder: View {
     @Binding var isActionGroupExpanded: Bool
 
@@ -134,6 +225,7 @@ struct StockOrderTodayOrder: View {
     let tag: String?
     let showsStatusIcon: Bool
     let actions: [StockOrderTodayOrderAction]
+    let columns: StockOrderTableColumns
     let onAction: (StockOrderTodayOrderAction) -> Void
 
     @Environment(\.demoLanguage) private var language
@@ -151,6 +243,7 @@ struct StockOrderTodayOrder: View {
         tag: String? = nil,
         showsStatusIcon: Bool = true,
         actions: [StockOrderTodayOrderAction] = StockOrderTodayOrderAction.allCases,
+        columns: StockOrderTableColumns = .standard,
         onAction: @escaping (StockOrderTodayOrderAction) -> Void = { _ in }
     ) {
         _isActionGroupExpanded = isActionGroupExpanded
@@ -164,6 +257,7 @@ struct StockOrderTodayOrder: View {
         self.tag = tag
         self.showsStatusIcon = showsStatusIcon
         self.actions = actions
+        self.columns = columns
         self.onAction = onAction
     }
 
@@ -194,7 +288,6 @@ struct StockOrderTodayOrder: View {
                     sideAndStatus
                     productInformation
                 }
-                .frame(width: StockOrderTodayOrderLayout.leftAreaWidth, alignment: .leading)
 
                 HStack(spacing: StockOrderTodayOrderLayout.majorColumnSpacing) {
                     Text(price)
@@ -204,14 +297,13 @@ struct StockOrderTodayOrder: View {
                         .lineLimit(1)
                         .minimumScaleFactor(0.65)
                         .frame(
-                            width: StockOrderTodayOrderLayout.priceWidth,
+                            width: columns.price,
                             height: StockOrderTodayOrderLayout.informationHeight,
                             alignment: .trailing
                         )
 
                     quantityInformation
                 }
-                .frame(width: StockOrderTodayOrderLayout.rightAreaWidth, alignment: .leading)
             }
             .contentShape(Rectangle())
         }
@@ -274,7 +366,7 @@ struct StockOrderTodayOrder: View {
         }
         .padding(.leading, StockOrderTodayOrderLayout.horizontalPadding)
         .padding(.vertical, StockOrderTodayOrderLayout.summaryVerticalPadding)
-        .frame(width: StockOrderTodayOrderLayout.sideAndStatusWidth, alignment: .leading)
+        .frame(width: columns.status + StockOrderTodayOrderLayout.horizontalPadding, alignment: .leading)
     }
 
     private var productInformation: some View {
@@ -291,7 +383,7 @@ struct StockOrderTodayOrder: View {
                 .lineLimit(1)
                 .minimumScaleFactor(0.65)
         }
-        .frame(width: StockOrderTodayOrderLayout.productWidth, alignment: .leading)
+        .frame(width: columns.name, alignment: .leading)
     }
 
     private var quantityInformation: some View {
@@ -311,7 +403,7 @@ struct StockOrderTodayOrder: View {
                 .minimumScaleFactor(0.65)
         }
         .padding(.trailing, StockOrderTodayOrderLayout.horizontalPadding)
-        .frame(width: StockOrderTodayOrderLayout.quantityWidth, alignment: .trailing)
+        .frame(width: columns.quantity + StockOrderTodayOrderLayout.horizontalPadding, alignment: .trailing)
     }
 
     private var actionGroup: some View {
@@ -414,12 +506,6 @@ private enum StockOrderTodayOrderLayout {
     static let summaryHeight: CGFloat = 62
     static let summaryVerticalPadding: CGFloat = 8
     static let informationHeight: CGFloat = 46
-    static let leftAreaWidth: CGFloat = 201
-    static let rightAreaWidth: CGFloat = 201
-    static let sideAndStatusWidth: CGFloat = 101
-    static let productWidth: CGFloat = 92
-    static let priceWidth: CGFloat = 90
-    static let quantityWidth: CGFloat = 103
     static let majorColumnSpacing: CGFloat = 8
     static let rowSpacing: CGFloat = 2
     static let sideTagSpacing: CGFloat = 4

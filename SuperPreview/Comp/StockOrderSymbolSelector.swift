@@ -113,30 +113,39 @@ struct StockOrderSymbolSelector: View {
 struct StockOrderSymbolInput: View {
     let symbol: StockOrderSymbol?
     @Binding var isChartExpanded: Bool
+    let showsQuoteSummary: Bool
+    let allowsSymbolChange: Bool
     let onSearchRequested: () -> Void
     let onClearSelection: () -> Void
 
     @Environment(\.demoLanguage) private var language
+    @Environment(\.isDuoStockOrderForm) private var isDuoForm
     @Environment(\.accessibilityReduceMotion) private var accessibilityReduceMotion
 
     init(
         symbol: StockOrderSymbol?,
         isChartExpanded: Binding<Bool>,
+        showsQuoteSummary: Bool = true,
+        allowsSymbolChange: Bool = true,
         onSearchRequested: @escaping () -> Void,
         onClearSelection: @escaping () -> Void = {}
     ) {
         self.symbol = symbol
         _isChartExpanded = isChartExpanded
+        self.showsQuoteSummary = showsQuoteSummary
+        self.allowsSymbolChange = allowsSymbolChange
         self.onSearchRequested = onSearchRequested
         self.onClearSelection = onClearSelection
     }
 
     var body: some View {
         Group {
-            if let symbol {
+            if let symbol, showsQuoteSummary {
                 selectedContent(symbol)
+            } else if symbol != nil, allowsSymbolChange {
+                nameField.highPriorityGesture(clearGesture)
             } else {
-                emptyContent
+                nameField.disabled(!allowsSymbolChange)
             }
         }
         .frame(maxWidth: .infinity)
@@ -145,7 +154,7 @@ struct StockOrderSymbolInput: View {
         .accessibilityIdentifier("stockOrder.symbolInput")
     }
 
-    private var emptyContent: some View {
+    private var nameField: some View {
         HStack(spacing: 0) {
             Text(language.text(.name))
                 .modifier(CustomFontModifier(size: 16, font: .regular, lineHeight: 24))
@@ -157,9 +166,13 @@ struct StockOrderSymbolInput: View {
                     RoundedRectangle(cornerRadius: 10, style: .continuous)
                         .fill(Color("color-grayscale2"))
 
-                    Text(language.text(.stockInputPlaceholder))
-                        .modifier(CustomFontModifier(size: 16, font: .regular, lineHeight: 28))
-                        .foregroundColor(Color("color-text-60"))
+                    Text(symbol?.id ?? language.text(.stockInputPlaceholder))
+                        .modifier(CustomFontModifier(
+                            size: 16,
+                            font: symbol == nil ? .regular : .medium,
+                            lineHeight: isDuoForm || symbol != nil ? 24 : 28
+                        ))
+                        .foregroundColor(symbol == nil ? placeholderColor : Color("color-text1"))
                         .lineLimit(1)
                         .minimumScaleFactor(0.75)
                         .padding(.leading, 12)
@@ -167,22 +180,30 @@ struct StockOrderSymbolInput: View {
             }
             .buttonStyle(PlainButtonStyle())
             .frame(maxWidth: .infinity, minHeight: 44, maxHeight: 44)
-            .accessibilityLabel(language.text(.stockInputPlaceholder))
-            .accessibilityIdentifier("stockOrder.symbolInput.emptyField")
+            .accessibilityLabel(symbol?.id ?? language.text(.stockInputPlaceholder))
+            .accessibilityIdentifier(
+                symbol == nil ? "stockOrder.symbolInput.emptyField" : "stockOrder.symbolInput.selectedSymbol"
+            )
         }
         .padding(.horizontal, 16)
         .frame(height: 44)
     }
 
+    private var placeholderColor: Color {
+        Color(isDuoForm ? "color-text3" : "color-text-60")
+    }
+
+    private var clearGesture: some Gesture {
+        TapGesture(count: 2).onEnded { onClearSelection() }
+    }
+
     private func selectedContent(_ symbol: StockOrderSymbol) -> some View {
         VStack(spacing: 0) {
-            selectedSummary(symbol)
-                .highPriorityGesture(
-                    TapGesture(count: 2)
-                        .onEnded {
-                            onClearSelection()
-                        }
-                )
+            if allowsSymbolChange {
+                selectedSummary(symbol).highPriorityGesture(clearGesture)
+            } else {
+                selectedSummary(symbol)
+            }
 
             if isChartExpanded {
                 StockOrderChartPanel()
@@ -202,33 +223,36 @@ struct StockOrderSymbolInput: View {
 
     private func selectedSummary(_ symbol: StockOrderSymbol) -> some View {
         let baseHeight: CGFloat = symbol.marketNotice == nil ? 76 : 115
+        let content = VStack(spacing: 0) {
+            StockOrderQuoteSummary(symbol: symbol, showsSearchIcon: allowsSymbolChange)
+                .frame(height: 66)
+            if let marketNotice = symbol.marketNotice {
+                StockOrderMarketNoticeView(notice: marketNotice)
+                    .frame(height: 29)
+            } else {
+                Color.clear.frame(height: 10)
+            }
+        }
+        .frame(maxWidth: .infinity)
+        .frame(height: baseHeight, alignment: .top)
 
         return ZStack(alignment: .bottom) {
-            Button(action: onSearchRequested) {
-                VStack(spacing: 0) {
-                    StockOrderQuoteSummary(symbol: symbol)
-                        .frame(height: 66)
-
-                    if let marketNotice = symbol.marketNotice {
-                        StockOrderMarketNoticeView(notice: marketNotice)
-                            .frame(height: 29)
-                    } else {
-                        Color.clear
-                            .frame(height: 10)
-                    }
-                }
-                .frame(maxWidth: .infinity)
-                .frame(height: baseHeight, alignment: .top)
+            if allowsSymbolChange {
+                Button(action: onSearchRequested) { content }
+                    .buttonStyle(PlainButtonStyle())
+                    .contentShape(Rectangle())
+                    .accessibilityLabel(
+                        language.actionAccessibilityLabel(
+                            name: symbol.localizedName(for: language),
+                            action: language.text(.search)
+                        )
+                    )
+                    .accessibilityIdentifier("stockOrder.symbolInput.selectedSymbol")
+            } else {
+                content
+                    .accessibilityElement(children: .combine)
+                    .accessibilityIdentifier("stockOrder.symbolInput.selectedSymbol")
             }
-            .buttonStyle(PlainButtonStyle())
-            .contentShape(Rectangle())
-            .accessibilityLabel(
-                language.actionAccessibilityLabel(
-                    name: symbol.localizedName(for: language),
-                    action: language.text(.search)
-                )
-            )
-            .accessibilityIdentifier("stockOrder.symbolInput.selectedSymbol")
 
             chartToggle
                 .zIndex(1)
@@ -273,20 +297,25 @@ struct StockOrderSymbolInput: View {
 
 private struct StockOrderQuoteSummary: View {
     let symbol: StockOrderSymbol
+    let showsSearchIcon: Bool
+    @Environment(\.isDuoStockOrderForm) private var isDuoForm
 
     var body: some View {
         GeometryReader { proxy in
-            let nameWidth = max(CGFloat(110), proxy.size.width - 252)
+            let priceWidth: CGFloat = isDuoForm ? 94 : 90
+            let nameWidth = max(isDuoForm ? 0 : 110, proxy.size.width - 52 - priceWidth - 110)
             let usesExtendedHoursLayout = symbol.market == .us && symbol.quote.session != .regular
 
             ZStack(alignment: .topLeading) {
                 if usesExtendedHoursLayout {
                     StockOrderExtendedHoursGrid(
                         symbol: symbol,
-                        nameWidth: nameWidth
+                        showsSearchIcon: showsSearchIcon,
+                        nameWidth: nameWidth,
+                        priceColumnWidth: priceWidth
                     )
                 } else {
-                    StockOrderSelectedSymbolCell(symbol: symbol)
+                    StockOrderSelectedSymbolCell(symbol: symbol, showsSearchIcon: showsSearchIcon)
                         .frame(
                             width: nameWidth,
                             height: StockOrderQuoteAlignment.rowHeight,
@@ -306,9 +335,9 @@ private struct StockOrderQuoteSummary: View {
 
                 if !usesExtendedHoursLayout {
                     StockOrderPriceView(quote: symbol.quote)
-                        .frame(width: 90, height: StockOrderQuoteAlignment.rowHeight)
+                        .frame(width: priceWidth, height: StockOrderQuoteAlignment.rowHeight)
                         .position(
-                            x: proxy.size.width - 110 - 45,
+                            x: proxy.size.width - 110 - priceWidth / 2,
                             y: StockOrderQuoteAlignment.rowHeight / 2
                         )
 
@@ -340,12 +369,13 @@ private enum StockOrderQuoteAlignment {
 private struct StockOrderExtendedHoursGrid: View {
     @Environment(\.marketColorReversed) private var marketColorReversed
     let symbol: StockOrderSymbol
+    let showsSearchIcon: Bool
     let nameWidth: CGFloat
+    let priceColumnWidth: CGFloat
 
     @Environment(\.demoLanguage) private var language
 
     private let miniKColumnWidth: CGFloat = 52
-    private let priceColumnWidth: CGFloat = 90
     private let priceChangeGap: CGFloat = 20
     private let changeColumnWidth: CGFloat = 90
 
@@ -405,10 +435,12 @@ private struct StockOrderExtendedHoursGrid: View {
                 .lineLimit(1)
                 .fixedSize(horizontal: true, vertical: false)
 
-            Image("stock_order_search")
-                .resizable()
-                .scaledToFit()
-                .frame(width: 18, height: 18)
+            if showsSearchIcon {
+                Image("stock_order_search")
+                    .resizable()
+                    .scaledToFit()
+                    .frame(width: 18, height: 18)
+            }
         }
         .frame(
             width: nameWidth,
@@ -535,6 +567,7 @@ private struct StockOrderExtendedHoursGrid: View {
 
 private struct StockOrderSelectedSymbolCell: View {
     let symbol: StockOrderSymbol
+    let showsSearchIcon: Bool
 
     @Environment(\.demoLanguage) private var language
 
@@ -560,10 +593,12 @@ private struct StockOrderSelectedSymbolCell: View {
                 .lineLimit(1)
                 .fixedSize(horizontal: true, vertical: false)
 
-            Image("stock_order_search")
-                .resizable()
-                .scaledToFit()
-                .frame(width: 18, height: 18)
+            if showsSearchIcon {
+                Image("stock_order_search")
+                    .resizable()
+                    .scaledToFit()
+                    .frame(width: 18, height: 18)
+            }
         }
     }
 

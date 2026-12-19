@@ -17,6 +17,7 @@ private enum StockChartSettingsStorage {
 /// by deterministic fixtures; chart state belongs to each detail-page instance.
 struct StockChartPanel: View {
     @Environment(\.demoLanguage) private var language
+    @Environment(\.isDuoOrderQuote) private var isDuoOrderQuote
     @Environment(\.marketColorReversed) private var reversed
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.stockChartTouchScope) private var touchScope
@@ -112,8 +113,9 @@ struct StockChartPanel: View {
 
     private var expandedChart: some View {
         GeometryReader { geometry in
-            // The app stays portrait-locked. Rotate a safe-area-sized canvas,
-            // so the portrait top/bottom insets become landscape side insets.
+            // The inner Duo display can already be in landscape. On a
+            // portrait host, keep the original rotated landscape canvas.
+            let rotateCanvas = !isDuoOrderQuote || geometry.size.width < geometry.size.height
             VStack(spacing: 0) {
                 HStack {
                     Spacer()
@@ -129,9 +131,12 @@ struct StockChartPanel: View {
                     chart(expanded: true)
                 }
             }
-            .frame(width: geometry.size.height, height: geometry.size.width)
+            .frame(
+                width: rotateCanvas ? geometry.size.height : geometry.size.width,
+                height: rotateCanvas ? geometry.size.width : geometry.size.height
+            )
             .background(Color("color-base1"))
-            .rotationEffect(.degrees(90))
+            .rotationEffect(.degrees(rotateCanvas ? 90 : 0))
             .frame(width: geometry.size.width, height: geometry.size.height)
             .accessibilityElement(children: .contain)
             .accessibilityIdentifier("stockDetail.chart.expanded")
@@ -289,7 +294,7 @@ struct StockChartPanel: View {
 
     private func periodBar(expanded: Bool) -> some View {
         HStack(spacing: 0) {
-            HStack(spacing: 0) {
+            HStack(spacing: isDuoOrderQuote ? 2 : 0) {
                 ForEach([StockChartPeriod.intraday, .fiveDays, .day, .week, .month], id: \.rawValue) { item in
                     Button { period = item } label: {
                         periodLabel(stockChartText(item.text, language: language), selected: period == item)
@@ -297,7 +302,7 @@ struct StockChartPanel: View {
                     .buttonStyle(.plain)
                     .accessibilityIdentifier("stockDetail.chart.period.\(item.rawValue)")
                     .accessibilityAddTraits(period == item ? .isSelected : [])
-                    Spacer(minLength: 3)
+                    if !isDuoOrderQuote { Spacer(minLength: 3) }
                 }
                 Menu {
                     ForEach([StockChartPeriod.minute1, .minute5, .minute15, .minute30, .minute60], id: \.rawValue) { item in
@@ -312,8 +317,8 @@ struct StockChartPanel: View {
                 .accessibilityIdentifier("stockDetail.chart.period.minutes")
                 .accessibilityAddTraits(period.isMinuteCandle ? .isSelected : [])
             }
-            .padding(.leading, 15)
-            .padding(.trailing, 10)
+            .padding(.leading, isDuoOrderQuote ? 0 : 15)
+            .padding(.trailing, isDuoOrderQuote ? 0 : 10)
             Button { show(.settings, expanded: expanded) } label: {
                 Image("stock_chart_setting").resizable().frame(width: 20, height: 20)
                     .frame(width: 40, height: 32)
@@ -349,6 +354,7 @@ struct StockChartPanel: View {
             }
         }
         .foregroundStyle(Color(selected ? "color-text1" : "color-text-60"))
+        .frame(maxWidth: isDuoOrderQuote ? .infinity : nil)
         .frame(height: 32)
         .contentShape(Rectangle())
     }

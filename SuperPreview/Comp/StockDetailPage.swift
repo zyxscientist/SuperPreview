@@ -24,12 +24,13 @@ final class StockDetailPageConfigurationCache: ObservableObject {
     func configuration(
         for instrument: StockDetailInstrument,
         includesBelowChartComponents: Bool = true,
+        preservesOrderSession: Bool = false,
         at date: Date = Date()
     ) -> StockDetailPageConfiguration {
         let key = CacheKey(
             instrument: instrument,
             includesBelowChartComponents: includesBelowChartComponents,
-            usMarketPhase: StockDetailPageConfigurationFactory.currentUSMarketPhase(
+            usMarketPhase: preservesOrderSession ? nil : StockDetailPageConfigurationFactory.currentUSMarketPhase(
                 for: instrument,
                 at: date
             )
@@ -42,6 +43,7 @@ final class StockDetailPageConfigurationCache: ObservableObject {
             let configuration = StockDetailPageConfigurationFactory.make(
                 for: instrument,
                 includesBelowChartComponents: includesBelowChartComponents,
+                preservesOrderSession: preservesOrderSession,
                 now: date
             )
             storage[key] = configuration
@@ -153,6 +155,13 @@ struct StockDetailPage: View {
         _selectedTab = State(
             initialValue: initialTabs.contains(initialTab) ? initialTab : .quote
         )
+        if presentationMode.isDuoOrder, let configuration {
+            let reminders = configuration.relatedItems.compactMap { item -> String? in
+                if case .financialReport = item.content { return item.id }
+                return nil
+            }
+            _relatedInfoInteraction = State(initialValue: .init(calendarAddedItemIDs: Set(reminders)))
+        }
         _configurationCache = StateObject(wrappedValue: StockDetailPageConfigurationCache())
     }
 
@@ -162,17 +171,26 @@ struct StockDetailPage: View {
 
             ZStack(alignment: .bottom) {
                 VStack(spacing: 0) {
-                    StockDetailNavbar(
-                        symbol: activeInstrument.symbol,
-                        name: activeInstrument.fallbackName,
-                        quote: navbarQuote,
-                        quoteRevealProgress: navbarRevealProgress,
-                        onBack: handleBack,
-                        onShare: handleDebugAction,
-                        trailingAction: presentationMode == .standard ? .debug : .none,
-                        presentation: presentationMode == .scrollCard ? .scroll : .standard,
-                        shareAccessibilityLabel: activeLanguage.text(.debug)
-                    )
+                    if case let .duoOrder(hidesHeader) = presentationMode {
+                        if !hidesHeader {
+                            DuoStockQuoteHeader(
+                                symbol: pageConfiguration.symbol,
+                                quote: navbarQuote(for: pageConfiguration)
+                            )
+                        }
+                    } else {
+                        StockDetailNavbar(
+                            symbol: activeInstrument.symbol,
+                            name: activeInstrument.fallbackName,
+                            quote: navbarQuote(for: pageConfiguration),
+                            quoteRevealProgress: navbarRevealProgress,
+                            onBack: handleBack,
+                            onShare: handleDebugAction,
+                            trailingAction: presentationMode == .standard ? .debug : .none,
+                            presentation: presentationMode == .scrollCard ? .scroll : .standard,
+                            shareAccessibilityLabel: activeLanguage.text(.debug)
+                        )
+                    }
 
                     if presentationMode != .scrollCard {
                         StockDetailPageHeaderTabs(
@@ -214,7 +232,7 @@ struct StockDetailPage: View {
             // newly-updated navbar while the cached TabView is still drawing
             // the instrument that was active when the cover opened.
             .id(activeInstrument.id)
-            .ignoresSafeArea(.container, edges: .bottom)
+            .ignoresSafeArea(.container, edges: presentationMode.isDuoOrder ? [] : .bottom)
         }
         .background(Color("color-base1"))
         .background(
@@ -270,7 +288,8 @@ struct StockDetailPage: View {
             presentScroll()
         }
         .task(id: activeInstrument.market) {
-            guard activeInstrument.market == .us else { return }
+            guard activeInstrument.market == .us,
+                  !(presentationMode.isDuoOrder && configurationOverride != nil) else { return }
 
             while !Task.isCancelled {
                 await MainActor.run {
@@ -297,9 +316,14 @@ struct StockDetailPage: View {
             participatesInNavigationBackSwipe: presentationMode == .standard
         )
         .environment(\.demoLanguage, activeLanguage)
+        .environment(\.isDuoOrderQuote, presentationMode.isDuoOrder)
     }
 
     private var configuration: StockDetailPageConfiguration {
+        if presentationMode.isDuoOrder, let configurationOverride {
+            return configurationOverride
+        }
+
         let includesBelowChartComponents = presentationMode != .scrollCard
 
         if activeInstrument.market == .us {
@@ -309,6 +333,7 @@ struct StockDetailPage: View {
             return configurationCache.configuration(
                 for: activeInstrument,
                 includesBelowChartComponents: includesBelowChartComponents,
+                preservesOrderSession: presentationMode.isDuoOrder,
                 at: detailTimestampDate
             )
         }
@@ -328,9 +353,28 @@ struct StockDetailPage: View {
         Group {
             if tab == .quote {
                 quotePage(configuration: configuration, viewportWidth: viewportWidth)
+            } else if presentationMode.isDuoOrder {
+                DuoStockQuoteTab(
+                    tab: tab,
+                    configuration: configuration,
+                    relatedInfoInteraction: $relatedInfoInteraction,
+                    bottomInset: quoteContentBottomInset
+                )
             } else {
                 StockDetailPageEmptyView(tab: tab)
             }
+        }
+    }
+
+    private var quoteContentBottomInset: CGFloat {
+        switch presentationMode {
+        case .duoOrder:
+            advancedTradingBottomContentInset ?? 16
+        case .advancedTrading:
+            advancedTradingBottomContentInset
+                ?? StockOrderAdvancedTradingLayout.metrics(for: .v0).contentBottomInset
+        case .standard, .scrollCard:
+            StockDetailPageLayout.bottomClearance
         }
     }
 
@@ -357,6 +401,10 @@ struct StockDetailPage: View {
                 }
 
                 StockDetailChart()
+
+                if presentationMode.isDuoOrder, configuration.variant == .usStock {
+                    DuoStockQuoteOffer()
+                }
 
                 if configuration.variant.showsTransactionModule {
                     if let positionState = configuration.positionState,
@@ -396,19 +444,16 @@ struct StockDetailPage: View {
                 disclaimer
             }
             .frame(width: viewportWidth, alignment: .topLeading)
-            .padding(
-                .bottom,
-                presentationMode == .advancedTrading
-                    ? advancedTradingBottomContentInset
-                        ?? StockOrderAdvancedTradingLayout.metrics(for: .v0).contentBottomInset
-                    : StockDetailPageLayout.bottomClearance
-            )
+            .padding(.bottom, quoteContentBottomInset)
         }
         .scrollBounceBehavior(.basedOnSize)
+        .modifier(DuoOrderScrollObserver())
         .onScrollGeometryChange(for: CGFloat.self, of: { geometry in
             geometry.contentOffset.y + geometry.contentInsets.top
         }) { _, offset in
-            quoteScrollOffset = -offset
+            if !presentationMode.isDuoOrder {
+                quoteScrollOffset = -offset
+            }
         }
         .background(Color("color-base1"))
         .accessibilityIdentifier("stockDetail.page.quotePage")
@@ -456,11 +501,11 @@ struct StockDetailPage: View {
         quoteDetailsExpansion ?? $isQuoteDetailsExpanded
     }
 
-    private var navbarQuote: StockDetailNavbarQuote {
-        let pageConfiguration = configuration
-
+    private func navbarQuote(for pageConfiguration: StockDetailPageConfiguration) -> StockDetailNavbarQuote {
+        // An order can show a regular quote with a separate extended-hours row.
+        let isRegularOrder = presentationMode.isDuoOrder && pageConfiguration.symbol.quote.session == .regular
         return StockDetailNavbarQuote(
-            session: pageConfiguration.quoteData.timestamp.session,
+            session: isRegularOrder ? .trading : pageConfiguration.quoteData.timestamp.session,
             price: pageConfiguration.quoteData.price,
             change: pageConfiguration.quoteData.change,
             changePercent: pageConfiguration.quoteData.changePercent,
@@ -695,6 +740,7 @@ private struct StockDetailPageHeaderTabs: View {
     let isReducedLiquidGlassUsageEnabled: Bool
 
     @Environment(\.demoLanguage) private var language
+    @Environment(\.isDuoOrderQuote) private var isDuoOrderQuote
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     private var selectionAnimation: Animation? {
@@ -702,13 +748,17 @@ private struct StockDetailPageHeaderTabs: View {
     }
 
     var body: some View {
-        HStack(spacing: 0) {
+        ScrollViewReader { reader in
             ScrollView(.horizontal, showsIndicators: false) {
                 tabButtons
                     .padding(.leading, StockDetailPageHeaderTabsLayout.leadingInset)
                     .padding(.trailing, 48)
                     .padding(.vertical, StockDetailPageHeaderTabsLayout.rowVerticalInset)
                     .animation(selectionAnimation, value: selection)
+            }
+            .onChange(of: selection) { _, tab in
+                guard isDuoOrderQuote else { return }
+                withAnimation(selectionAnimation) { reader.scrollTo(tab.id) }
             }
         }
         .frame(height: StockDetailPageHeaderTabsLayout.height)
@@ -718,7 +768,7 @@ private struct StockDetailPageHeaderTabs: View {
     }
 
     private var tabButtons: some View {
-        HStack(spacing: StockDetailPageHeaderTabsLayout.tabSpacing) {
+        HStack(spacing: isDuoOrderQuote ? 0 : StockDetailPageHeaderTabsLayout.tabSpacing) {
             ForEach(tabs) { tab in
                 let isSelected = selection == tab
 

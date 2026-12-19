@@ -104,6 +104,7 @@ struct StockOrderBook: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.demoLanguage) private var language
     @Environment(\.marketColorReversed) private var marketColorReversed
+    @Environment(\.isDuoStockOrderForm) private var isDuoForm
 
     init(
         depth: StockOrderBookDepth,
@@ -182,7 +183,7 @@ struct StockOrderBook: View {
         StockOrderBookLayout.topPadding
             + StockOrderBookLayout.summaryHeight
             + StockOrderBookLayout.sectionSpacing
-            + CGFloat(depth.rawValue) * StockOrderBookLayout.expandedLevelHeight
+            + CGFloat(depth.rawValue) * expandedLevelHeight
     }
 
     private var orderBookContent: some View {
@@ -218,7 +219,8 @@ struct StockOrderBook: View {
                         .monospacedDigit()
                 }
                 .modifier(CustomFontModifier(size: 14, font: .regular, lineHeight: 20))
-                .frame(width: StockOrderBookLayout.askTitleStart, alignment: .leading)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .frame(width: isDuoForm ? nil : StockOrderBookLayout.askTitleStart)
 
                 HStack(spacing: StockOrderBookLayout.titlePercentageSpacing) {
                     Text(language.text(.sellOrderBook))
@@ -230,8 +232,8 @@ struct StockOrderBook: View {
                         .monospacedDigit()
                 }
                 .modifier(CustomFontModifier(size: 14, font: .regular, lineHeight: 20))
-
-                Spacer(minLength: 0)
+                .padding(.leading, isDuoForm ? 8 : 0)
+                .frame(maxWidth: .infinity, alignment: .leading)
             }
 
             GeometryReader { proxy in
@@ -305,7 +307,7 @@ struct StockOrderBook: View {
     }
 
     private var expandedLevelHeight: CGFloat {
-        presentation == .fixedDepth
+        presentation == .fixedDepth || isDuoForm
             ? StockOrderBookLayout.fixedLevelHeight
             : StockOrderBookLayout.expandedLevelHeight
     }
@@ -319,7 +321,7 @@ struct StockOrderBook: View {
     }
 
     private var expandedCellLeadingPadding: CGFloat {
-        presentation == .fixedDepth
+        presentation == .fixedDepth || isDuoForm
             ? StockOrderBookLayout.fixedCellLeadingPadding
             : StockOrderBookLayout.expandedCellLeadingPadding
     }
@@ -546,10 +548,13 @@ private struct StockOrderBookVolumeText: View {
     let level: StockOrderBookLevel?
     let fontSize: CGFloat
     let lineHeight: CGFloat
+    @Environment(\.isDuoStockOrderForm) private var isDuoForm
 
     var body: some View {
         HStack(spacing: 0) {
-            if let brokerCount = level?.brokerCount {
+            if isDuoForm, let level, let brokerCount = level.brokerCount {
+                Text(verbatim: "\(level.quantity) (\(brokerCount))")
+            } else if let brokerCount = level?.brokerCount {
                 HStack(spacing: 0) {
                     Text(level?.quantity ?? "")
 

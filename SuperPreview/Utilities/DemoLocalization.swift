@@ -571,7 +571,7 @@ private enum DemoCopy {
         .extendedHoursInformation: ("盘前后说明", "盤前後說明", "Extended-hours information"),
         .cashPurchasable: ("现金可买", "現金可買", "Cash Buy Qty"),
         .maximumPurchasable: ("最大可买", "最大可買", "Max Buy Qty"),
-        .positionSellable: ("持仓可卖", "持倉可賣", "Mas Sell Qty"),
+        .positionSellable: ("持仓可卖", "持倉可賣", "Max Sell Qty"),
         .fullPosition: ("全仓", "全倉", "Full"),
         .priceAboveCurrentPrice: ("高于当前价%@", "高於當前價%@", "%@ above current price"),
         .priceBelowCurrentPrice: ("低于当前价%@", "低於當前價%@", "%@ below current price"),

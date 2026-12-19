@@ -41,10 +41,12 @@ struct StockOrderEffectPeriodActionSheet: View {
             ZStack {
                 dismissalMask
 
-                VStack(spacing: StockOrderEffectPeriodActionSheetLayout.sectionSpacing) {
-                    optionsCard
-                    cancelButton
-                }
+                StockOrderEffectPeriodCardContent(
+                    titleHeight: StockOrderEffectPeriodActionSheetLayout.titleHeight,
+                    titleColor: Color("color-text-60"),
+                    select: select,
+                    dismiss: dismiss
+                )
                 .padding(
                     .horizontal,
                     StockOrderEffectPeriodActionSheetLayout.horizontalPadding
@@ -98,6 +100,90 @@ struct StockOrderEffectPeriodActionSheet: View {
         .accessibilityIdentifier("stockOrder.effectPeriodActionSheet.mask")
     }
 
+    private func present() {
+        guard !isDismissing else { return }
+
+        if reduceMotion {
+            isMaskVisible = true
+            isCardsVisible = true
+            return
+        }
+
+        DispatchQueue.main.async {
+            guard !isDismissing else { return }
+
+            isMaskVisible = true
+            isCardsVisible = true
+        }
+    }
+
+    private func select(_ effectPeriod: StockOrderEffectPeriod) {
+        guard !isDismissing else { return }
+
+        selection = effectPeriod
+        dismiss()
+    }
+
+    private func dismiss() {
+        guard !isDismissing else { return }
+
+        isDismissing = true
+        onWillDismiss()
+
+        if reduceMotion {
+            isMaskVisible = false
+            isCardsVisible = false
+            onDismiss()
+            return
+        }
+
+        isMaskVisible = false
+        isCardsVisible = false
+
+        DispatchQueue.main.asyncAfter(
+            deadline: .now()
+                + StockOrderEffectPeriodActionSheetLayout.cardTransitionDuration
+        ) {
+            onDismiss()
+        }
+    }
+}
+
+/// The Duo panel supplies its own mask and insets.
+struct StockOrderEffectPeriodCards: View {
+    @Binding var selection: StockOrderEffectPeriod
+    let dismiss: () -> Void
+
+    var body: some View {
+        StockOrderEffectPeriodCardContent(
+            titleHeight: 48,
+            titleColor: Color("color-text2"),
+            select: { period in
+                selection = period
+                dismiss()
+            },
+            dismiss: dismiss
+        )
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("stockOrder.effectPeriodActionSheet")
+    }
+}
+
+private struct StockOrderEffectPeriodCardContent: View {
+    let titleHeight: CGFloat
+    let titleColor: Color
+    let select: (StockOrderEffectPeriod) -> Void
+    let dismiss: () -> Void
+
+    @Environment(\.demoLanguage) private var language
+
+    var body: some View {
+        VStack(spacing: StockOrderEffectPeriodActionSheetLayout.sectionSpacing) {
+            optionsCard
+            cancelButton
+        }
+    }
+
     private var optionsCard: some View {
         VStack(spacing: 0) {
             Text(language.text(.chooseEffectPeriod))
@@ -108,14 +194,14 @@ struct StockOrderEffectPeriodActionSheet: View {
                         lineHeight: 16
                     )
                 )
-                .foregroundColor(Color("color-text-60"))
+                .foregroundColor(titleColor)
                 .multilineTextAlignment(.center)
                 .lineLimit(1)
                 .minimumScaleFactor(0.75)
                 .frame(
                     maxWidth: .infinity,
-                    minHeight: StockOrderEffectPeriodActionSheetLayout.titleHeight,
-                    maxHeight: StockOrderEffectPeriodActionSheetLayout.titleHeight
+                    minHeight: titleHeight,
+                    maxHeight: titleHeight
                 )
                 .overlay(alignment: .bottom) {
                     separator
@@ -207,54 +293,6 @@ struct StockOrderEffectPeriodActionSheet: View {
         .accessibilityIdentifier(
             "stockOrder.effectPeriodActionSheet.option.\(effectPeriod.rawValue)"
         )
-    }
-
-    private func present() {
-        guard !isDismissing else { return }
-
-        if reduceMotion {
-            isMaskVisible = true
-            isCardsVisible = true
-            return
-        }
-
-        DispatchQueue.main.async {
-            guard !isDismissing else { return }
-
-            isMaskVisible = true
-            isCardsVisible = true
-        }
-    }
-
-    private func select(_ effectPeriod: StockOrderEffectPeriod) {
-        guard !isDismissing else { return }
-
-        selection = effectPeriod
-        dismiss()
-    }
-
-    private func dismiss() {
-        guard !isDismissing else { return }
-
-        isDismissing = true
-        onWillDismiss()
-
-        if reduceMotion {
-            isMaskVisible = false
-            isCardsVisible = false
-            onDismiss()
-            return
-        }
-
-        isMaskVisible = false
-        isCardsVisible = false
-
-        DispatchQueue.main.asyncAfter(
-            deadline: .now()
-                + StockOrderEffectPeriodActionSheetLayout.cardTransitionDuration
-        ) {
-            onDismiss()
-        }
     }
 }
 
