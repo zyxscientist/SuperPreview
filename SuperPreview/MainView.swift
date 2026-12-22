@@ -160,8 +160,27 @@ struct MainView: View {
         }
     }
 
-    @ViewBuilder
     private func duoContent(posture: DuoPosture) -> some View {
+        NavigationStack {
+            duoTabs(posture: posture)
+                .toolbar(.hidden, for: .navigationBar)
+                .background(NavigationBackSwipeInstaller(defaultPolicy: .edge))
+                .navigationDestination(item: $duoOrder) { entry in
+                    DuoStockOrderView(entry: entry, ledger: duoLedger)
+                        .toolbar(.hidden, for: .navigationBar)
+                }
+        }
+        .environment(\.duoPosture, posture)
+        #if DEBUG
+        .onAppear {
+            if ProcessInfo.processInfo.arguments.contains("-DuoStockOrder") {
+                duoOrder = .trade(nil)
+            }
+        }
+        #endif
+    }
+
+    private func duoTabs(posture: DuoPosture) -> some View {
         ZStack {
             tabLayer(.tab1) {
                 WatchlistRedesignDemoView(
@@ -204,18 +223,7 @@ struct MainView: View {
             )
             .ignoresSafeArea(.container, edges: .trailing)
         }
-        .environment(\.duoPosture, posture)
         .background(Color("color-base1").ignoresSafeArea())
-        .fullScreenCover(item: $duoOrder) { entry in
-            DuoStockOrderView(entry: entry, ledger: duoLedger)
-        }
-        #if DEBUG
-        .onAppear {
-            if ProcessInfo.processInfo.arguments.contains("-DuoStockOrder") {
-                duoOrder = .trade(nil)
-            }
-        }
-        #endif
     }
 
     private var toastDemoMessage: String? {

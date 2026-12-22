@@ -145,7 +145,7 @@ struct StockOrderSymbolInput: View {
             } else if symbol != nil, allowsSymbolChange {
                 nameField.highPriorityGesture(clearGesture)
             } else {
-                nameField.disabled(!allowsSymbolChange)
+                nameField
             }
         }
         .frame(maxWidth: .infinity)
@@ -161,32 +161,45 @@ struct StockOrderSymbolInput: View {
                 .foregroundColor(Color("color-text1"))
                 .frame(width: 112, height: 44, alignment: .leading)
 
-            Button(action: onSearchRequested) {
-                ZStack(alignment: .leading) {
-                    RoundedRectangle(cornerRadius: 10, style: .continuous)
-                        .fill(Color("color-grayscale2"))
-
-                    Text(symbol?.id ?? language.text(.stockInputPlaceholder))
-                        .modifier(CustomFontModifier(
-                            size: 16,
-                            font: symbol == nil ? .regular : .medium,
-                            lineHeight: isDuoForm || symbol != nil ? 24 : 28
-                        ))
-                        .foregroundColor(symbol == nil ? placeholderColor : Color("color-text1"))
-                        .lineLimit(1)
-                        .minimumScaleFactor(0.75)
-                        .padding(.leading, 12)
-                }
+            if allowsSymbolChange {
+                searchButton
+            } else {
+                Text(symbol?.id ?? "--")
+                    .modifier(CustomFontModifier(size: 16, font: .medium, lineHeight: 24))
+                    .foregroundStyle(Color("color-text1"))
+                    .lineLimit(1)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .accessibilityIdentifier("stockOrder.symbolInput.selectedSymbol")
             }
-            .buttonStyle(PlainButtonStyle())
-            .frame(maxWidth: .infinity, minHeight: 44, maxHeight: 44)
-            .accessibilityLabel(symbol?.id ?? language.text(.stockInputPlaceholder))
-            .accessibilityIdentifier(
-                symbol == nil ? "stockOrder.symbolInput.emptyField" : "stockOrder.symbolInput.selectedSymbol"
-            )
         }
         .padding(.horizontal, 16)
         .frame(height: 44)
+    }
+
+    private var searchButton: some View {
+        Button(action: onSearchRequested) {
+            ZStack(alignment: .leading) {
+                RoundedRectangle(cornerRadius: 10, style: .continuous)
+                    .fill(Color("color-grayscale2"))
+
+                Text(symbol?.id ?? language.text(.stockInputPlaceholder))
+                    .modifier(CustomFontModifier(
+                        size: 16,
+                        font: symbol == nil ? .regular : .medium,
+                        lineHeight: isDuoForm || symbol != nil ? 24 : 28
+                    ))
+                    .foregroundColor(symbol == nil ? placeholderColor : Color("color-text1"))
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.75)
+                    .padding(.leading, 12)
+            }
+        }
+        .buttonStyle(PlainButtonStyle())
+        .frame(maxWidth: .infinity, minHeight: 44, maxHeight: 44)
+        .accessibilityLabel(symbol?.id ?? language.text(.stockInputPlaceholder))
+        .accessibilityIdentifier(
+            symbol == nil ? "stockOrder.symbolInput.emptyField" : "stockOrder.symbolInput.selectedSymbol"
+        )
     }
 
     private var placeholderColor: Color {

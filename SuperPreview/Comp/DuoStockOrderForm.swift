@@ -16,7 +16,7 @@ extension EnvironmentValues {
 struct DuoStockOrderForm: View {
     @ObservedObject var model: StockOrderDemoViewModel
     let hasSeparateQuote: Bool
-    let isAmending: Bool
+    let amendmentSide: StockOrderConfirmationSide?
     let coupon: String?
     @Binding var modal: DuoOrderModal?
 
@@ -25,22 +25,21 @@ struct DuoStockOrderForm: View {
     @State private var focusedInput: StockOrderFormInputFocus?
     @State private var isPriceTargetMenuPresented = false
 
-    // The split layout and high-frequency tabs have a dedicated quote page.
-    private var showsQuoteSummary: Bool { !hasSeparateQuote || isAmending }
+    private var isAmending: Bool { amendmentSide != nil }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
             StockOrderSymbolInput(
                 symbol: model.selection,
                 isChartExpanded: $model.isChartExpanded,
-                showsQuoteSummary: showsQuoteSummary,
+                showsQuoteSummary: !hasSeparateQuote,
                 allowsSymbolChange: !isAmending,
                 onSearchRequested: { modal = .search(.ticket) },
                 onClearSelection: clearSelection
             )
             .simultaneousGesture(TapGesture().onEnded { dismissInput() })
 
-            if showsQuoteSummary, model.showsOrderBook, let depth = model.profile.orderBookDepth {
+            if !hasSeparateQuote, model.showsOrderBook, let depth = model.profile.orderBookDepth {
                 StockOrderBook(
                     depth: depth,
                     distribution: model.profile.orderBookDistribution,
@@ -51,12 +50,15 @@ struct DuoStockOrderForm: View {
                 .simultaneousGesture(TapGesture().onEnded { dismissInput() })
             }
 
-            StockOrderOrderTypeInput(
-                selection: $model.orderType,
-                supportedOrderTypes: model.profile.supportedOrderTypes,
-                presentsSelectionSheet: false,
-                onSelectionRequested: { modal = .orderType }
-            )
+            // Only the split-view buy amendment omits the original order type.
+            if !(hasSeparateQuote && amendmentSide == .buy) {
+                StockOrderOrderTypeInput(
+                    selection: $model.orderType,
+                    supportedOrderTypes: model.profile.supportedOrderTypes,
+                    presentsSelectionSheet: false,
+                    onSelectionRequested: { modal = .orderType }
+                )
+            }
 
             if !model.isMarketOrder {
                 StockOrderPriceInput(

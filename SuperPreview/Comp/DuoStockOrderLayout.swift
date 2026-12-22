@@ -7,6 +7,13 @@ enum DuoOrderLayout: String {
     var isLandscape: Bool { self == .landscape || self == .hinge }
     var usesRail: Bool { self != .portrait }
 
+    // The inner display has no camera above the clock. Keep the same 16 pt
+    // gap after the status indicators on both displays.
+    var railTopInset: CGFloat {
+        let statusBottom: CGFloat = isLandscape ? 98 : 150
+        return statusBottom + 16
+    }
+
     static func current(in proxy: GeometryProxy) -> Self {
         // The keyboard changes height. Use width to keep the active form mounted.
         if proxy.size.width < 550 { return .folded }
@@ -217,6 +224,7 @@ struct DuoOrderHeader: View {
 
 struct DuoOrderRail: View {
     let controls: DuoOrderControls
+    @Environment(\.duoOrderLayout) private var layout
 
     var body: some View {
         VStack(spacing: 12) {
@@ -228,7 +236,7 @@ struct DuoOrderRail: View {
             }
         }
         .padding(.trailing, 12)
-        .padding(.top, 166)
+        .padding(.top, layout.railTopInset)
     }
 }
 

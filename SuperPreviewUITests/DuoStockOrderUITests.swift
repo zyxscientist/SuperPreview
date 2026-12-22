@@ -56,6 +56,10 @@ final class DuoStockOrderUITests: XCTestCase {
 
         waitFor("duo.order")
         waitFor("stockOrder.duo.form")
+        let window = app.windows.firstMatch.frame
+        if window.width < 550 || window.width > window.height {
+            assertRailPlacement(in: window, landscape: window.width > window.height)
+        }
         XCTAssertTrue(waitFor("duo.order.settings").isHittable)
         XCTAssertTrue(waitFor("duo.order.refresh").isHittable)
         XCTAssertTrue(waitFor("stockOrder.tradeActionBar.buy").isHittable)
@@ -150,6 +154,8 @@ final class DuoStockOrderUITests: XCTestCase {
 
     func testFoldedSheetsLeaveTheStatusRailClear() {
         launchOrder(layout: "folded")
+        let window = app.windows.firstMatch.frame
+        assertRailPlacement(in: window, landscape: false, scale: min(window.width / 466, window.height / 678))
         checkSinglePaneSheets(folded: true)
     }
 
@@ -354,26 +360,120 @@ final class DuoStockOrderUITests: XCTestCase {
         waitFor("duo.order.back").tap()
         assertGone("stockOrder.duo.history")
 
-        let pending = waitFor("stockOrder.duo.order.stock-order-demo-pending")
-        let summary = pending.descendants(matching: .any)["stockOrder.todayOrder.summary"].firstMatch
-        XCTAssertTrue(summary.waitForExistence(timeout: 5))
-        summary.tap()
-        waitFor("stockOrder.todayOrder.action.amend").tap()
-        waitFor("stockOrder.symbolInput.selectedSymbol")
-        XCTAssertFalse(element("stockOrder.tradeActionBar.sell").exists)
-        XCTAssertFalse(element("stockOrder.duo.coupon").exists)
-        waitFor("stockOrder.priceInput.increase").tap()
-        XCTAssertEqual(waitFor("stockOrder.priceInput.field").value as? String, "131.71")
+        let summary = openAmendment("stockOrder.duo.order.stock-order-demo-pending")
+        let symbol = amendmentElement("stockOrder.symbolInput.selectedSymbol")
+        XCTAssertFalse(amendmentElement("stockOrder.tradeActionBar.sell").exists)
+        XCTAssertFalse(amendmentElement("stockOrder.duo.coupon").exists)
+        if amendmentElement("duo.order.divider").exists {
+            XCTAssertFalse(amendmentElement("stockOrder.orderBook").exists)
+            XCTAssertFalse(amendmentElement("stockOrder.orderTypeInput.selection").exists)
+            XCTAssertEqual(symbol.label, "NVDA")
+            XCTAssertEqual(symbol.frame.midY, 114, accuracy: 2)
+            XCTAssertEqual(amendmentElement("stockOrder.priceInput.field").frame.midY, 166, accuracy: 2)
+            symbol.tap()
+            symbol.doubleTap()
+            XCTAssertFalse(element("stockOrder.symbolSearchSheet").exists)
+            XCTAssertEqual(symbol.label, "NVDA")
+        }
+        amendmentElement("stockOrder.priceInput.increase").tap()
+        XCTAssertEqual(amendmentElement("stockOrder.priceInput.field").value as? String, "131.71")
         capture("amending-order")
-        waitFor("stockOrder.tradeActionBar.buy").tap()
+        amendmentElement("stockOrder.tradeActionBar.buy").tap()
         waitFor("stockOrder.confirmationSheet.button.confirm").tap()
         assertGone("stockOrder.confirmationSheet")
+        assertGone("duo.order.amend")
         XCTAssertTrue(summary.waitForExistence(timeout: 5))
         XCTAssertTrue(summary.label.contains("131.71"), summary.label)
     }
 
+    func testPortraitAmendmentKeepsQuoteBookAndOrderType() {
+        launchOrder(layout: "portrait")
+        openAmendment("stockOrder.duo.order.stock-order-demo-pending")
+        let symbol = amendmentElement("stockOrder.symbolInput.selectedSymbol")
+        XCTAssertTrue(symbol.label.contains("NVDA"))
+        XCTAssertTrue(amendmentElement("stockOrder.orderBook").exists)
+        XCTAssertTrue(amendmentElement("stockOrder.orderTypeInput.selection").isHittable)
+        XCTAssertTrue(amendmentElement("stockOrder.tradeActionBar.buy").isHittable)
+        XCTAssertFalse(amendmentElement("stockOrder.tradeActionBar.sell").exists)
+        capture("amending-portrait")
+        amendmentElement("duo.order.back").tap()
+        assertGone("duo.order.amend")
+    }
+
+    func testLandscapeSellAmendmentKeepsTypeAndOnlySellAction() {
+        launchOrder(layout: "landscape")
+        openAmendment("stockOrder.duo.order.stock-order-demo-submitted")
+        XCTAssertEqual(amendmentElement("stockOrder.symbolInput.selectedSymbol").label, "NVDA")
+        XCTAssertTrue(amendmentElement("stockOrder.orderTypeInput.selection").isHittable)
+        XCTAssertEqual(amendmentElement("stockOrder.priceInput.field").value as? String, "131.74")
+        XCTAssertTrue(amendmentElement("stockOrder.tradeActionBar.sell").isHittable)
+        XCTAssertFalse(amendmentElement("stockOrder.tradeActionBar.buy").exists)
+        capture("amending-sell")
+        amendmentElement("duo.order.back").tap()
+        assertGone("duo.order.amend")
+        XCTAssertTrue(waitFor("stockOrder.tradeActionBar.buy").isHittable)
+    }
+
+    func testClosingAmendmentReturnsToHighFrequencyOrdersAndKeepsDraft() {
+        launchOrder()
+        selectSymbol("09988")
+        waitFor("stockOrder.quantityInput.increase").tap()
+        setHighFrequency(true)
+        switchSection("orders", showing: "stockOrder.duo.orders")
+        let pending = openAmendment("todayOrders.order.stock-order-demo-pending")
+        amendmentElement("stockOrder.priceInput.increase").tap()
+        XCTAssertEqual(amendmentElement("stockOrder.priceInput.field").value as? String, "131.71")
+        amendmentElement("duo.order.back").tap()
+        assertGone("duo.order.amend")
+        XCTAssertTrue(waitFor("stockOrder.advancedTrading.section.orders").isSelected)
+        XCTAssertTrue(pending.waitForExistence(timeout: 5))
+        XCTAssertTrue(pending.label.contains("131.70"), pending.label)
+        switchSection("trade", showing: "stockOrder.duo.form")
+        XCTAssertEqual(waitFor("stockOrder.symbolInput.selectedSymbol").label, "09988")
+        XCTAssertEqual(waitFor("stockOrder.quantityInput.field").value as? String, "200")
+        setHighFrequency(false)
+    }
+
+    // The presenter stays mounted behind the full-screen amendment.
+    private func amendmentElement(_ id: String) -> XCUIElement {
+        element("duo.order.amend").descendants(matching: .any)[id].firstMatch
+    }
+
+    @discardableResult
+    private func openAmendment(_ rowID: String) -> XCUIElement {
+        let order = waitFor(rowID)
+        let summary = order.buttons["stockOrder.todayOrder.summary"].firstMatch
+        XCTAssertTrue(summary.waitForExistence(timeout: 5))
+        let scroll = element("duo.order.scroll")
+        if scroll.exists && summary.frame.maxY > scroll.frame.maxY - 160 {
+            scroll.swipeUp(velocity: .slow)
+        }
+        summary.tap()
+        let amend = order.buttons["stockOrder.todayOrder.action.amend"].firstMatch
+        XCTAssertTrue(amend.wait(for: \.isHittable, toEqual: true, timeout: 5))
+        amend.tap()
+        waitFor("duo.order.amend")
+        return summary
+    }
+
+    private func assertRailPlacement(in window: CGRect, landscape: Bool, scale: CGFloat = 1) {
+        let back = waitFor("duo.order.back").frame
+        let settings = waitFor("duo.order.settings").frame
+        let refresh = waitFor("duo.order.refresh").frame
+        let canvasHeight = (landscape ? 669 : 678) * scale
+        let top = window.midY - canvasHeight / 2
+        let statusBottom = top + (landscape ? 98 : 150) * scale
+        XCTAssertEqual(back.midY - 24 * scale - statusBottom, 16 * scale, accuracy: 2)
+        XCTAssertEqual(settings.midY - back.midY, 60 * scale, accuracy: 2)
+        XCTAssertEqual(refresh.midY - settings.midY, 52 * scale, accuracy: 2)
+        XCTAssertEqual(settings.midX, back.midX, accuracy: 1)
+        XCTAssertEqual(refresh.midX, back.midX, accuracy: 1)
+    }
+
     func testLandscapeLayoutPreviewPlacesOrderBesideQuote() {
         launchOrder(layout: "landscape")
+        let window = app.windows.firstMatch.frame
+        assertRailPlacement(in: window, landscape: true, scale: min(window.width / 951, window.height / 669))
         let divider = waitFor("duo.order.divider").frame
         let form = waitFor("stockOrder.duo.form").frame
         let buy = waitFor("stockOrder.tradeActionBar.buy").frame

@@ -1,14 +1,14 @@
 //  Duo stock order demo. Quotes and orders use local fixtures only.
 import SwiftUI
 
-enum DuoOrderEntry: Identifiable {
+enum DuoOrderEntry: Hashable {
     case trade(StockOrderSymbol?)
     case orders
 
-    var id: String {
+    func hash(into hasher: inout Hasher) {
         switch self {
-        case let .trade(symbol): "trade-" + (symbol?.id ?? "")
-        case .orders: "orders"
+        case let .trade(symbol): hasher.combine(symbol?.id)
+        case .orders: hasher.combine("orders")
         }
     }
 }
@@ -60,9 +60,10 @@ extension StockOrderSymbol {
     }
 }
 
-private struct DuoOrderAmendment {
+private struct DuoOrderAmendment: Identifiable {
     let item: StockOrderTodayOrderItem
     let model: StockOrderDemoViewModel
+    var id: String { item.id }
     var side: StockOrderConfirmationSide { item.side == .buy ? .buy : .sell }
 
     @MainActor
@@ -83,11 +84,12 @@ private struct DuoOrderAmendment {
 struct DuoStockOrderView: View {
     @ObservedObject var ledger: DuoStockLedger
     @StateObject private var model: StockOrderDemoViewModel
-    @State private var amendment: DuoOrderAmendment?
+    private let amendment: DuoOrderAmendment?
+    private let showsOrders: Bool
+    @State private var presentedAmendment: DuoOrderAmendment?
     @State private var modal: DuoOrderModal?
     @State private var coupon: DuoTradingCoupon?
     @State private var drilldown: DuoStockDrilldown?
-    @State private var showsOrders: Bool
     @State private var quoteOnly: StockOrderSymbol?
     @State private var inspectedQuote: StockOrderSymbol?
     @State private var initialized = false
@@ -102,18 +104,25 @@ struct DuoStockOrderView: View {
 
     init(entry: DuoOrderEntry, ledger: DuoStockLedger) {
         self.ledger = ledger
+        amendment = nil
         _ = StockOrderAdvancedTradingPreferences.prepareForUITesting
         switch entry {
         case let .trade(symbol):
             _model = StateObject(wrappedValue: StockOrderDemoViewModel(initialSelection: symbol))
-            _showsOrders = State(initialValue: false)
+            showsOrders = false
         case .orders:
             _model = StateObject(wrappedValue: StockOrderDemoViewModel())
-            _showsOrders = State(initialValue: true)
+            showsOrders = true
         }
     }
 
-    private var activeModel: StockOrderDemoViewModel { amendment?.model ?? model }
+    private init(amendment: DuoOrderAmendment, ledger: DuoStockLedger) {
+        self.ledger = ledger
+        self.amendment = amendment
+        showsOrders = false
+        _model = StateObject(wrappedValue: amendment.model)
+    }
+
     private var quote: StockOrderSymbol { quoteOnly ?? inspectedQuote ?? model.selection ?? .duoTesla }
     private var showsSwitcher: Bool {
         highFrequency && !showsOrders && amendment == nil && drilldown == nil && quoteOnly == nil
@@ -169,6 +178,18 @@ struct DuoStockOrderView: View {
         .onChange(of: section) { _, current in
             if current == .trade { inspectedQuote = nil }
         }
+        .navigationBackSwipe(
+            modal == nil && drilldown == nil && quoteOnly == nil ? .edge : .disabled,
+            participatesInNavigationBackSwipe: amendment == nil
+        )
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier(amendment == nil ? "duo.order" : "duo.order.amend")
+        .accessibilityHidden(presentedAmendment != nil)
+        // Keep the original order list, its scroll position and any unsent
+        // ticket mounted while the amendment owns its own full-screen draft.
+        .fullScreenCover(item: $presentedAmendment) { edit in
+            DuoStockOrderView(amendment: edit, ledger: ledger)
+        }
         .alert(language.text(.cancelOrder), isPresented: cancellationPresented, presenting: cancelling) { item in
             Button(language.text(.cancel), role: .cancel) { }
             Button(language.text(.confirm), role: .destructive) {
@@ -178,8 +199,6 @@ struct DuoStockOrderView: View {
         } message: { item in
             Text("\(item.productName) (\(item.symbol)) · \(item.quantity) × \(item.price)")
         }
-        .accessibilityElement(children: .contain)
-        .accessibilityIdentifier("duo.order")
     }
 
     private var cancellationPresented: Binding<Bool> {
@@ -192,9 +211,8 @@ struct DuoStockOrderView: View {
             back: goBack,
             settings: { modal = .settings },
             refresh: {
-                let ticket = activeModel
-                if ticket.priceTarget != .specifiedPrice {
-                    ticket.updateDuoPriceTarget(ticket.priceTarget)
+                if model.priceTarget != .specifiedPrice {
+                    model.updateDuoPriceTarget(model.priceTarget)
                 }
                 scrollPosition.scrollTo(edge: .top)
                 HapticManager.instance.impactHaptic(type: .light)
@@ -249,19 +267,18 @@ struct DuoStockOrderView: View {
     }
 
     private func orderTicket(layout: DuoOrderLayout, width: CGFloat) -> some View {
-        let ticket = activeModel
-        let profile = ticket.profile
+        let profile = model.profile
         return VStack(spacing: 0) {
             DuoOrderHeader(
                 title: "\(language.text(profile.accountTitleKey))(\(profile.accountNumber))",
-                subtitle: ticket.buyingPower.map { "\(language.text(.maximumBuyingPower)): \($0.displayValue)" },
+                subtitle: model.buyingPower.map { "\(language.text(.maximumBuyingPower)): \($0.displayValue)" },
                 controls: controls
             )
             ScrollView(.vertical, showsIndicators: false) {
                 VStack(spacing: 8) {
                     DuoStockOrderForm(
-                        model: ticket, hasSeparateQuote: layout.isLandscape || showsSwitcher,
-                        isAmending: amendment != nil, coupon: coupon?.amount, modal: $modal
+                        model: model, hasSeparateQuote: layout.isLandscape || showsSwitcher,
+                        amendmentSide: amendment?.side, coupon: coupon?.amount, modal: $modal
                     )
                     if showsSwitcher {
                         tradeActions(placement: .inline)
@@ -292,7 +309,6 @@ struct DuoStockOrderView: View {
                 }
             }
         }
-        .id(amendment?.item.id)
     }
 
     private func tradeActions(placement: StockOrderTradeActionBarPlacement) -> some View {
@@ -345,34 +361,29 @@ struct DuoStockOrderView: View {
             }
             .background(Color("color-base1"))
         case .orderType:
-            DuoStockOrderTypeSheet(model: activeModel, close: closeSheet)
+            DuoStockOrderTypeSheet(model: model, close: closeSheet)
         case .effectPeriod:
-            let ticket = activeModel
-            StockOrderEffectPeriodCards(
-                selection: Binding(get: { ticket.effectPeriod }, set: { ticket.effectPeriod = $0 }),
-                dismiss: closeSheet
-            )
+            StockOrderEffectPeriodCards(selection: $model.effectPeriod, dismiss: closeSheet)
         case .coupon:
             DuoStockCouponSheet(coupon: $coupon, compact: compact, close: closeSheet)
         case let .confirmation(side):
             DuoStockConfirmationSheet(
-                model: activeModel, side: side, coupon: amendment == nil ? coupon?.amount : nil,
+                model: model, side: side, coupon: coupon?.amount,
                 onCancel: closeSheet, onConfirm: { submit(side) }
             )
         }
     }
 
     private func confirm(_ side: StockOrderConfirmationSide) {
-        let ticket = activeModel
-        guard ticket.selection != nil else {
+        guard model.selection != nil else {
             modal = .search(.ticket)
             return
         }
-        if !ticket.isMarketOrder && Self.value(ticket.price) <= 0 {
+        if !model.isMarketOrder && Self.value(model.price) <= 0 {
             toast?.show(language.text(.enterPrice))
-        } else if Self.value(ticket.quantity) <= 0 {
+        } else if Self.value(model.quantity) <= 0 {
             toast?.show(language.text(.enterQuantity))
-        } else if let item = amendment?.item, Self.value(ticket.quantity) < Self.value(item.filledQuantity) {
+        } else if let item = amendment?.item, Self.value(model.quantity) < Self.value(item.filledQuantity) {
             let message = switch language {
             case .simplifiedChinese: "数量不能少于已成交数量"
             case .traditionalChinese: "數量不能少於已成交數量"
@@ -391,13 +402,16 @@ struct DuoStockOrderView: View {
 
     private func submit(_ side: StockOrderConfirmationSide) {
         modal = nil
-        guard ledger.submit(model: activeModel, side: side, replacing: amendment?.item) else {
+        guard ledger.submit(model: model, side: side, replacing: amendment?.item) else {
             toast?.show(language.text(.enterQuantity))
             return
         }
-        if amendment == nil { coupon = nil }
-        amendment = nil
-        model.selectedOrdersTab = .todayOrders
+        if amendment != nil {
+            dismiss()
+        } else {
+            coupon = nil
+            model.selectedOrdersTab = .todayOrders
+        }
         toast?.show(language.text(.toastOrderSubmitted))
     }
 
@@ -426,9 +440,7 @@ struct DuoStockOrderView: View {
         case .quote:
             if let symbol = ledger.symbol(for: item) { showQuote(symbol, layout: layout) }
         case .amend:
-            quoteOnly = nil
-            amendment = DuoOrderAmendment(item: item, ledger: ledger)
-            scrollPosition.scrollTo(edge: .top)
+            presentedAmendment = DuoOrderAmendment(item: item, ledger: ledger)
         case .cancel:
             cancelling = item
         case .details:
@@ -439,8 +451,6 @@ struct DuoStockOrderView: View {
     private func goBack() {
         if drilldown != nil {
             drilldown = nil
-        } else if amendment != nil {
-            amendment = nil
         } else if quoteOnly != nil {
             quoteOnly = nil
         } else {
