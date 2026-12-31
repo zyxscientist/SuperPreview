@@ -412,6 +412,17 @@ struct CompareTab5View: View {
                 }
             )
 
+            NavigationLink(destination: LoadingDemoView()) {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(demoLanguage.text(.loadingDemo))
+                        .font(.system(size: 16, weight: .semibold))
+                    Text("ProgressView · Material")
+                        .foregroundColor(.gray)
+                        .font(.system(size: 13, design: .monospaced))
+                }
+            }
+            .accessibilityIdentifier("compare.loading")
+
             NavigationLink(
                 destination: CobeMetalDemoView(),
                 label: {

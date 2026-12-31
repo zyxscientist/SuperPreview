@@ -117,6 +117,7 @@ enum MarketColor {
 
 enum DemoCopyKey {
     case newWatchlist, newTrade, stockOrderPage, debug, done, interfaceLanguage
+    case loadingDemo, loading, loadingLightMode, loadingDarkMode, simulateLoading
     case simulateToast, simulateToastQueue
     case toastOrderSubmitted, toastAddedToWatchlist, toastDeletedFromWatchlist, toastOrderCancelled
     case marketColors, redUpGreenDown, greenUpRedDown
@@ -379,6 +380,11 @@ private enum DemoCopy {
 
     static let values: [DemoCopyKey: Values] = [
         .newWatchlist: ("新自选", "新自選", "New Watchlist"),
+        .loadingDemo: ("Loading 加载指示器", "Loading 載入指示器", "Loading Indicator"),
+        .loading: ("加载中", "載入中", "Loading"),
+        .loadingLightMode: ("浅色模式", "淺色模式", "Light Mode"),
+        .loadingDarkMode: ("深色模式", "深色模式", "Dark Mode"),
+        .simulateLoading: ("模拟加载", "模擬載入", "Simulate Loading"),
         .newTrade: ("新交易", "新交易", "New Trade"),
         .stockOrderPage: ("股票下单页", "股票下單頁", "Stock Order"),
         .debug: ("调试", "除錯", "Debug"),

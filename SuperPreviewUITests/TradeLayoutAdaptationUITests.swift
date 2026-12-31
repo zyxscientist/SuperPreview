@@ -98,6 +98,45 @@ final class TradeLayoutAdaptationUITests: XCTestCase {
         )
     }
 
+    func testCompareComponentLibraryOpensLoadingDemo() throws {
+        func recordPreview(_ name: String) {
+            let screenshot = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
+            screenshot.name = "loading-\(name)"
+            screenshot.lifetime = .keepAlways
+            add(screenshot)
+        }
+
+        enterComponentLibrary()
+        let library = element("compare.componentLibrary")
+        let entry = element("compare.loading")
+        for _ in 0..<3 where !entry.exists || !entry.isHittable {
+            library.swipeUp()
+        }
+        XCTAssertTrue(entry.isHittable)
+        entry.tap()
+
+        let light = waitFor("loading.light").frame
+        let dark = waitFor("loading.dark").frame
+        XCTAssertEqual(light.width, dark.width, accuracy: 0.5)
+        XCTAssertEqual(light.height, dark.height, accuracy: 0.5)
+        XCTAssertEqual(light.midY, dark.midY, accuracy: 0.5)
+        XCTAssertLessThan(light.maxX, dark.minX)
+        XCTAssertTrue(waitFor("loading.thickness.regular").isSelected)
+
+        for level in ["ultraThin", "thin", "thick", "ultraThick", "regular"] {
+            let button = app.buttons["loading.thickness.\(level)"]
+            button.tap()
+            XCTAssertTrue(button.isSelected)
+            recordPreview(level)
+        }
+
+        waitFor("loading.simulate").tap()
+        let overlay = waitFor("loading.overlay", timeout: 2)
+        recordPreview("overlay")
+        XCTAssertTrue(overlay.waitForNonExistence(timeout: 4))
+        XCTAssertTrue(waitFor("loading.simulate").isEnabled)
+    }
+
     func testLiquidGlassDebugToggleFollowsRuntimeAvailability() throws {
         enterWatchlist()
 
